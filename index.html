@@ -1,0 +1,2773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Topics">
+<title>Topic Tasks</title>
+<style>
+  :root{
+    --bg:#0D0D0D;
+    --surface:#161616;
+    --line:#232323;
+    --text:#EAE7E1;
+    --text-dim:#7C7A76;
+    --accent:#38b6ff;
+    --danger:#8a6f5a;
+    --done:#4c4a46;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    overflow-x:hidden;max-width:100vw;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:60px;
+  }
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 16px 10px;position:sticky;top:0;background:var(--bg);z-index:5;
+    border-bottom:1px solid var(--line);
+  }
+  header h1{font-size:16px;font-weight:600;margin:0;letter-spacing:0.2px;outline:none;cursor:text;min-width:20px;}
+  .hero-banner{width:100%;height:76px;overflow:hidden;line-height:0;}
+  .hero-banner svg{display:block;width:100%;height:100%;}
+  #themesBtn{background:none;border:1px solid var(--line);color:var(--accent);font-size:12px;padding:5px 10px;border-radius:7px;}
+  #themesBtn:active{background:var(--surface);}
+  .header-btns{display:flex;align-items:center;gap:8px;}
+  #dataBtn{background:none;border:1px solid var(--line);color:var(--text);font-size:12px;padding:5px 10px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;}
+  #dataBtn:active{background:var(--surface);}
+  .sync-dot{width:7px;height:7px;border-radius:50%;background:var(--text-dim);flex-shrink:0;}
+  .sync-dot.ok{background:#2ECC71;}
+  .sync-dot.pending{background:#FFB020;}
+  .sync-dot.error{background:#E5534B;}
+  .data-body{flex:1;overflow-y:auto;padding:6px 0 30px;}
+  .data-section{padding:16px;border-bottom:1px solid var(--line);}
+  .data-title{font-size:13px;font-weight:700;margin-bottom:6px;}
+  .data-note{font-size:12.5px;color:var(--text-dim);line-height:1.45;margin-bottom:12px;word-break:break-word;}
+  .data-row{display:flex;flex-wrap:wrap;gap:10px;}
+  .data-action{background:none;border:1px solid var(--line);color:var(--accent);font-size:13px;padding:8px 14px;border-radius:8px;}
+  .data-action:active{background:var(--surface);}
+  .data-action.danger{color:#C1584A;}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .overlay.opaque{background:var(--bg);}
+  .overlay-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:340px;width:100%;}
+  .overlay-card h3{margin:0 0 8px;font-size:16px;}
+  .overlay-card p{margin:0 0 14px;font-size:13px;color:var(--text-dim);line-height:1.45;}
+  .overlay-card input{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);color:var(--text);font-size:16px;padding:10px 12px;border-radius:8px;margin-bottom:10px;outline:none;}
+  .overlay-card input:focus{border-color:var(--accent);}
+  .overlay-btns{display:flex;flex-direction:column;gap:8px;}
+  .overlay-btn{background:none;border:1px solid var(--line);color:var(--text);font-size:14px;padding:10px 12px;border-radius:8px;}
+  .overlay-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
+  .auth-msg{font-size:12.5px;min-height:18px;margin:2px 0 10px;color:#E5534B;}
+  .auth-msg.info{color:var(--text-dim);}
+  .snap-list{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;margin-bottom:10px;}
+  .snap-btn{text-align:left;}
+  .snap-btn small{display:block;color:var(--text-dim);font-size:11.5px;margin-top:2px;}
+  .auth-skip{background:none;border:none;color:var(--text-dim);font-size:12.5px;text-decoration:underline;margin-top:12px;padding:4px;width:100%;}
+  #themePicker{display:flex;flex-wrap:wrap;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);}
+  .theme-option{
+    flex:1 1 40%;min-width:120px;display:flex;flex-direction:column;align-items:center;gap:6px;
+    background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:10px 8px;color:var(--text);font-size:12px;
+  }
+  .theme-option.selected{border-color:var(--accent);}
+  .theme-swatch{width:100%;height:22px;border-radius:5px;}
+
+  .hidden{display:none !important;}
+
+  /* ---- Desktop board (wide screens with a mouse). Phones/tablets never see this. ---- */
+  #board{display:none;}
+  body.desktop-mode #board{display:flex;align-items:flex-start;gap:16px;padding:16px 24px 40px;}
+  body.desktop-mode #rocksDays, body.desktop-mode #newDays, body.desktop-mode #days, body.desktop-mode #pinnedDays{display:none;}
+  .board-col{flex:0 0 calc(20% - 8px);min-width:250px;min-height:60vh;border-radius:10px;padding:2px 0;transition:background 0.12s ease;}
+  body.card-dragging .board-col{background:rgba(255,255,255,0.03);outline:1px dashed #2c2c2c;}
+  .board-col .day.weekday-card{margin:0 0 14px;}
+  .board-col .sortable-ghost{opacity:0.35;}
+  .card-grip{display:none;color:var(--text-dim);font-size:15px;letter-spacing:-1px;padding:2px 8px;cursor:grab;user-select:none;line-height:1;}
+  body.desktop-mode .card-grip{display:inline-block;}
+  .card-grip:active{cursor:grabbing;}
+  .topic-card .card-grip{display:inline-block;}
+  .topic-delete-btn{display:block;margin:6px 16px 12px auto;background:none;border:none;color:var(--text-dim);font-size:12px;padding:6px 4px;opacity:.7;}
+  #addTopicInline{display:block;width:calc(100% - 32px);margin:10px 16px;padding:12px;background:none;border:1.5px dashed var(--text-dim);border-radius:12px;color:var(--text-dim);font-size:14px;font-weight:600;letter-spacing:.3px;}
+  #addTopicInline:active{color:var(--accent);border-color:var(--accent);}
+  body.desktop-mode #addTopicInline{display:none;}
+  body.desktop-mode .day.weekday-card.card-collapsed .card-summary{padding-bottom:12px;}
+
+  .day{border-bottom:22px solid var(--bg);border-left:6px solid transparent;background:var(--bg);}
+  .day.weekday-card{
+    background:#202020;border-radius:8px;border-bottom:none;border-left:none;
+    margin:0 12px 16px;overflow:hidden;
+  }
+  .day.weekday-card > .task-list{padding-bottom:6px;}
+  .weekday-card li.task, .weekday-card .task-row, .weekday-card .row-wrap,
+  .weekday-card ul.task-list, .weekday-card ul.subtask-list{background:transparent;}
+  .day.weekday-card.card-collapsed{cursor:pointer;}
+  .card-summary{padding:2px 16px 14px;font-size:12.5px;color:var(--text-dim);}
+  ul.task-list.collapsed-dropzone{height:14px;overflow:hidden;opacity:0;margin:0;}
+  .card-toggle-arrow{
+    background:none;border:none;color:inherit;opacity:0.75;font-size:13px;
+    padding:4px 6px;flex-shrink:0;line-height:1;transition:transform 0.15s ease;
+  }
+  .card-toggle-arrow.is-collapsed{transform:rotate(-90deg);}
+  .day-header{
+    display:flex;flex-direction:column;gap:6px;
+    padding:8px 16px 6px;margin-bottom:2px;
+  }
+  .day-header.basecamp-header{background:transparent;}
+  .header-top-row{display:flex;align-items:center;justify-content:space-between;}
+  .basecamp-title{
+    font-size:16px;font-weight:900;letter-spacing:0.6px;color:var(--accent);
+    white-space:nowrap;flex-shrink:0;outline:none;
+  }
+  .section-date-tag{
+    font-size:11px;font-weight:600;letter-spacing:0.4px;color:rgba(255,255,255,0.55);
+    white-space:nowrap;flex-shrink:0;
+  }
+  .pinned-card .basecamp-title{color:#fff;}
+  .pinned-card .header-underline{background:#fff;}
+  .header-underline{height:3px;width:100%;background:var(--accent);opacity:1;border-radius:2px;}
+  .day-header .label{
+    font-size:12.5px;font-weight:700;letter-spacing:0.4px;color:inherit;
+    outline:none;min-width:20px;
+  }
+  .pinned-header .label{font-size:14.5px;}
+  .day-drag-handle{
+    color:inherit;opacity:0.75;font-size:20px;margin-left:8px;flex-shrink:0;
+    touch-action:none;line-height:1;padding:4px;
+  }
+  .day-header .count{font-size:11px;color:inherit;opacity:0.75;}
+  .swatch-btn{
+    width:16px;height:16px;border-radius:4px;border:1.5px solid var(--text-dim);
+    background:var(--surface);flex-shrink:0;margin-left:8px;opacity:0.9;
+  }
+  .collapse-toggle{
+    width:22px;flex-shrink:0;font-size:17px;color:var(--text-dim);
+    display:flex;align-items:center;justify-content:center;padding:2px;
+    transition:transform 0.15s ease;
+  }
+  .collapse-toggle.is-collapsed{transform:rotate(-90deg);}
+
+  .color-picker{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px;background:var(--surface);}
+  .color-picker .swatch{width:22px;height:22px;border-radius:5px;border:2px solid transparent;}
+  .color-picker .swatch.selected{border-color:#fff;}
+
+  .completed-section{border-top:1px solid var(--line);}
+  .completed-header{
+    display:flex;align-items:center;gap:6px;padding:8px 16px;color:var(--text-dim);
+    font-size:11.5px;font-weight:600;
+  }
+  .completed-header .collapse-toggle{color:var(--text-dim);}
+  ul.completed-list{list-style:none;margin:0;padding:0;}
+  ul.completed-list.hidden{display:none;}
+
+  ul.task-list{list-style:none;margin:0;padding:0;min-height:6px;background:var(--bg);}
+  /* An empty subtask list takes no space; it only opens up as a drop zone while a task is being dragged. */
+  ul.subtask-list{list-style:none;margin:0;padding:0;min-height:0;background:var(--bg);}
+  body.task-dragging ul.subtask-list:empty{min-height:12px;}
+  ul.subtask-list{padding-left:46px;}
+  ul.subtask-list.collapsed{display:none;}
+
+  li.task{background:var(--bg);}
+  li.task.inline-add{border-bottom:none;}
+
+  .row-wrap{position:relative;overflow:hidden;background:var(--bg);}
+  .row-delete-bg{
+    position:absolute;inset:0;background:#B23B3B;color:#fff;font-size:13px;font-weight:600;
+    display:flex;align-items:center;justify-content:flex-end;padding-right:22px;opacity:0;
+  }
+  .row-subtask-bg{
+    position:absolute;inset:0;background:var(--accent);color:#fff;font-size:13px;font-weight:600;
+    display:flex;align-items:center;justify-content:flex-start;padding-left:22px;opacity:0;
+  }
+
+  .task-row{display:flex;align-items:center;gap:7px;padding:0 16px;min-height:16px;
+    background:var(--bg);position:relative;touch-action:pan-y;}
+  .subtask > .row-wrap > .task-row{padding:0px 16px 0px 0;min-height:16px;}
+
+  .checkbox{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--text-dim);flex-shrink:0;}
+  .checkbox-hit{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;padding:9px;margin:-9px;}
+  .task.done > .row-wrap > .task-row .checkbox{background:var(--accent);border-color:var(--accent);}
+  .task.done > .row-wrap > .task-row .task-text{color:var(--done);text-decoration:line-through;}
+
+  .task-text{flex:1;font-size:14.5px;line-height:1.3;outline:none;word-break:break-word;}
+  .subtask .task-text{font-size:14.5px;font-weight:400;cursor:pointer;flex:0 1 auto;min-width:0;}
+  .task.priority-rock > .row-wrap > .task-row .task-text{color:var(--accent);font-weight:700;}
+  .task.priority-rock > .row-wrap > .task-row .checkbox{border-color:var(--accent);}
+  .date-badge-wrap{position:relative;display:inline-flex;flex-shrink:0;margin-right:2px;}
+  .date-badge{
+    display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;pointer-events:none;
+    border:1.5px solid var(--text-dim);border-radius:4px;padding:1px 6px;
+    font-size:9.5px;font-weight:800;letter-spacing:0.5px;background:transparent;white-space:nowrap;
+    color:var(--text-dim);
+  }
+  .date-badge.empty{opacity:0.6;font-weight:700;}
+  .date-input-overlay{
+    position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;
+    -webkit-appearance:none;appearance:none;
+  }
+  .task.has-subtasks > .row-wrap > .task-row{cursor:pointer;}
+  .day:not(.dates-card):not(.lists-card) > .task-list > .task.has-subtasks > .row-wrap > .task-row .task-text{color:var(--accent);font-weight:700;}
+  .card-add-btn{background:none;border:none;color:#fff;font-size:22px;font-weight:600;line-height:1;padding:0 6px;flex-shrink:0;}
+  .task-collapse-hit{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;padding:9px;margin:-9px;}
+  .task-collapse-arrow{
+    background:none;border:none;color:var(--accent);font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;
+    width:17px;height:17px;font-size:20px;line-height:1;padding:0;
+    flex-shrink:0;transition:transform 0.15s ease;transform:rotate(90deg);
+  }
+  .task-collapse-arrow.is-collapsed{transform:rotate(0deg);}
+
+  .drag-handle{color:var(--text-dim);font-size:22px;padding:2px 8px;flex-shrink:0;touch-action:none;line-height:1;}
+  .icon-btn{background:none;border:none;color:var(--accent);font-size:22px;padding:1px 8px;flex-shrink:0;line-height:1;}
+  .add-sub-btn{margin-right:0;}
+  .rock-radio-hit{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:30px;height:28px;background:none;border:none;padding:0;touch-action:manipulation;}
+  .rock-radio{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--text-dim);box-sizing:border-box;}
+  .rock-radio-hit.on .rock-radio{background:#FFE600;border-color:#FFE600;box-shadow:0 0 0 2px rgba(255,230,0,0.25);}
+  .rocks-card .basecamp-title{color:#FFE600;}
+  .rocks-card .header-underline{background:#FFE600;}
+  .rocks-card .task .task-row .task-text{color:#FFE600 !important;}
+  .rocks-card .task .task-row .checkbox{border-color:#FFE600;}
+  .rocks-card .task.has-subtasks > .row-wrap > .task-row .task-text{font-weight:700;}
+
+  .add-task-row{padding:6px 16px 4px;}
+  .add-task-row button{background:none;border:none;color:var(--accent);font-size:20px;font-weight:600;padding:4px 0;}
+
+  .sortable-ghost{opacity:0.3;}
+  .sortable-chosen .task-row{background:rgba(212,162,76,0.08);}
+  .sortable-drag .task-row{background:var(--surface);}
+
+  input::placeholder{color:var(--text-dim);}
+
+  body{padding-bottom:76px;}
+
+  #bottomBar{
+    position:fixed;left:0;right:0;bottom:0;height:64px;
+    background:var(--surface);border-top:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;z-index:20;
+  }
+  .bottom-bar-left{display:flex;align-items:center;gap:14px;}
+  #trashBtn, #completedBtn, #topicBtn{
+    background:none;border:none;color:var(--text-dim);padding:8px;
+    position:relative;line-height:1;display:flex;align-items:center;justify-content:center;
+  }
+  #trashBadge, #completedBadge{
+    position:absolute;top:0;right:0;min-width:16px;height:16px;border-radius:8px;
+    background:#B23B3B;color:#fff;font-size:10px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;padding:0 3px;
+  }
+  .bottom-bar-right{display:flex;align-items:center;gap:14px;}
+  #fabAdd{
+    width:52px;height:52px;border-radius:50%;background:var(--accent);color:#fff;
+    border:none;font-size:26px;font-weight:600;display:flex;align-items:center;justify-content:center;
+    line-height:1;box-shadow:0 4px 14px rgba(0,0,0,0.4);
+  }
+  #fabAdd:active{transform:scale(0.94);}
+
+  .side-panel{
+    position:fixed;inset:0;background:var(--bg);z-index:30;
+    display:flex;flex-direction:column;transform:translateY(100%);
+    transition:transform 0.2s ease;
+  }
+  .side-panel.open{transform:translateY(0);}
+  .trash-header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 16px;border-bottom:1px solid var(--line);
+  }
+  .trash-header h2{font-size:15px;margin:0;font-weight:600;}
+  #detailTitle:empty::before{content:"Add a title (optional)"; color:var(--text-dim); font-weight:400;}
+  #detailSaveBtn{background:none;border:1px solid var(--line);color:var(--accent);font-size:12px;padding:5px 10px;border-radius:7px;}
+  #detailDeleteBtn{background:none;border:none;color:#C1584A;padding:2px 4px;display:flex;align-items:center;}
+  .trash-header-actions{display:flex;align-items:center;gap:14px;}
+  #trashEmptyBtn, #completedClearBtn{background:none;border:1px solid var(--line);color:var(--text-dim);font-size:12px;padding:5px 10px;border-radius:6px;}
+  #trashCloseBtn, #completedCloseBtn, #searchCloseBtn, #dataCloseBtn{background:none;border:none;color:var(--text-dim);font-size:22px;padding:2px 4px;flex-shrink:0;}
+  .trash-list{flex:1;overflow-y:auto;padding:4px 0;}
+  .trash-item{padding:10px 16px;border-bottom:1px solid var(--line);}
+  .trash-item .t-text{font-size:13.5px;color:var(--text);word-break:break-word;}
+  .trash-item .t-meta{font-size:11px;color:var(--text-dim);margin-top:2px;}
+  .trash-item .t-actions{display:flex;gap:18px;margin-top:6px;}
+  .trash-item .t-actions button{background:none;border:none;color:var(--accent);font-size:12.5px;padding:0;}
+  .trash-item .t-actions button.forever{color:#C1584A;}
+  .trash-empty-msg{padding:40px 16px;text-align:center;color:var(--text-dim);font-size:13px;}
+
+  .search-header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;}
+  .search-input-wrap{flex:1;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;}
+  .search-input-wrap svg{color:var(--text-dim);flex-shrink:0;}
+  #searchInput{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:14.5px;font-family:inherit;min-width:0;}
+  .t-status{font-weight:700;}
+  .t-status.status-current{color:var(--accent);}
+  .t-status.status-completed{color:var(--done);}
+  .t-status.status-deleted{color:#C1584A;}
+  .search-result{cursor:pointer;}
+
+  .note-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0;margin:0 2px;}
+
+  .detail-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px;}
+  #detailNotes{
+    width:100%;min-height:110px;background:var(--surface);border:1px solid var(--line);border-radius:8px;
+    color:var(--text);font-size:14px;font-family:inherit;padding:10px;resize:vertical;outline:none;box-sizing:border-box;
+  }
+  .detail-section-label{font-size:11px;font-weight:700;letter-spacing:0.5px;color:var(--text-dim);text-transform:uppercase;}
+  .detail-recurring-row{display:flex;align-items:center;justify-content:space-between;}
+  .toggle-switch{
+    width:44px;height:24px;border-radius:12px;background:var(--line);border:none;
+    position:relative;padding:0;flex-shrink:0;transition:background 0.15s ease;
+  }
+  .toggle-switch.on{background:var(--accent);}
+  .toggle-knob{
+    position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+    background:#fff;transition:transform 0.15s ease;
+  }
+  .toggle-switch.on .toggle-knob{transform:translateX(20px);}
+  .recurring-mark{color:var(--accent);font-size:12px;flex-shrink:0;}
+  #detailAddChecklistBtn{
+    align-self:flex-start;background:none;border:1px solid var(--line);color:var(--accent);
+    font-size:12.5px;padding:7px 12px;border-radius:7px;
+  }
+  .checklist-list{list-style:none;margin:0;padding:0;}
+  .checklist-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);}
+  .checklist-item .checkbox{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--text-dim);flex-shrink:0;}
+  .checklist-item.done .checkbox{background:var(--accent);border-color:var(--accent);}
+  .checklist-item.done .c-text{color:var(--done);text-decoration:line-through;}
+  .checklist-item .c-text{flex:1;font-size:13.5px;outline:none;word-break:break-word;}
+  .checklist-item .c-del{background:none;border:none;color:var(--text-dim);font-size:18px;padding:0 4px;line-height:1;}
+  #detailAddChecklistItemBtn{background:none;border:none;color:var(--accent);font-size:13px;padding:8px 0 0;text-align:left;}
+</style>
+</head>
+<body>
+<div class="hero-banner">
+  <svg viewBox="0 0 1200 200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="1200" height="200" fill="#141414"/>
+  </svg>
+</div>
+<div id="app">
+  <header>
+    <h1 id="appTitle" contenteditable="true" spellcheck="false"></h1>
+    <div class="header-btns">
+      <button id="dataBtn">Data<span id="syncDot" class="sync-dot hidden"></span></button>
+      <button id="themesBtn">Themes</button>
+    </div>
+  </header>
+  <div id="themePicker" class="hidden">
+    <button class="theme-option" data-color="orange">
+      <span class="theme-swatch" style="background:#FF751F;"></span>
+      Orange
+    </button>
+    <button class="theme-option" data-color="blue">
+      <span class="theme-swatch" style="background:#38b6ff;"></span>
+      Blue
+    </button>
+    <button class="theme-option" data-color="green">
+      <span class="theme-swatch" style="background:#2ECC71;"></span>
+      Green
+    </button>
+    <button class="theme-option" data-color="purple">
+      <span class="theme-swatch" style="background:#8c52ff;"></span>
+      Purple
+    </button>
+    <button class="theme-option" data-color="pink">
+      <span class="theme-swatch" style="background:#FF2D95;"></span>
+      Hot Pink
+    </button>
+  </div>
+  <div id="board"></div>
+  <div id="rocksDays"></div>
+  <div id="newDays"></div>
+  <div id="days"></div>
+  <button id="addTopicInline" type="button">+ Add Topic</button>
+  <div id="pinnedDays"></div>
+</div>
+
+<div id="bottomBar">
+  <div class="bottom-bar-left">
+    <button id="trashBtn" title="Deleted tasks">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h16"/>
+        <path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>
+        <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/>
+        <path d="M10 11v6"/>
+        <path d="M14 11v6"/>
+      </svg>
+      <span id="trashBadge" class="hidden">0</span>
+    </button>
+    <button id="completedBtn" title="Completed tasks">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="3.5" width="17" height="17" rx="4"/>
+        <path d="M7.5 12.5l3 3 6-6.5"/>
+      </svg>
+      <span id="completedBadge" class="hidden">0</span>
+    </button>
+    <button id="topicBtn" title="Add a topic card">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="3"/>
+        <path d="M12 9v6M9 12h6"/>
+      </svg>
+    </button>
+    <button id="searchBtn" title="Search tasks">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"/>
+        <path d="M21 21l-4.35-4.35"/>
+      </svg>
+    </button>
+  </div>
+  <div class="bottom-bar-right">
+    <button id="fabAdd" title="Add task">+</button>
+  </div>
+</div>
+
+<div id="trashPanel" class="side-panel">
+  <div class="trash-header">
+    <h2>Deleted Tasks</h2>
+    <div class="trash-header-actions">
+      <button id="trashEmptyBtn">Empty</button>
+      <button id="trashCloseBtn">×</button>
+    </div>
+  </div>
+  <div class="trash-list" id="trashList"></div>
+</div>
+
+<div id="dataPanel" class="side-panel">
+  <div class="trash-header">
+    <h2>Backup &amp; Account</h2>
+    <div class="trash-header-actions">
+      <button id="dataCloseBtn">×</button>
+    </div>
+  </div>
+  <div class="data-body">
+    <div class="data-section">
+      <div class="data-title">Backup</div>
+      <div class="data-note">Download everything (tasks, dates, lists, completed and deleted items) as a file you can keep, and restore it later.</div>
+      <div class="data-row">
+        <button class="data-action" id="exportBtn">Export backup</button>
+        <button class="data-action" id="importBtn">Import backup</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+      <div class="data-note" id="backupMsg" style="margin:10px 0 0;"></div>
+    </div>
+    <div class="data-section">
+      <div class="data-title">Restore a previous version</div>
+      <div class="data-note">The app keeps automatic safety copies on this device, and your account keeps its own history. If tasks ever disappear, restore an earlier copy here.</div>
+      <div class="data-row"><button class="data-action" id="restoreBtn">Restore previous version…</button></div>
+    </div>
+    <div class="data-section">
+      <div class="data-title">Reset app</div>
+      <div class="data-note">Permanently deletes every task, section and setting and starts fresh. If you are signed in, this also clears your synced account data, so the other device will be reset too. Export a backup first if there is any doubt.</div>
+      <div class="data-row"><button class="data-action danger" id="resetAppBtn">Reset app…</button></div>
+    </div>
+    <div class="data-section hidden" id="accountSection">
+      <div class="data-title">Account &amp; sync</div>
+      <div class="data-note" id="accountText"></div>
+      <div class="data-row" id="accountButtons"></div>
+    </div>
+  </div>
+</div>
+
+<div id="authOverlay" class="overlay opaque hidden">
+  <div class="overlay-card">
+    <h3>Sign in to sync</h3>
+    <p>Log in to see the same tasks on your phone and computer. New here? Pick a password and tap Create account.</p>
+    <input id="authEmail" type="email" placeholder="Email" autocomplete="email" autocapitalize="off" spellcheck="false">
+    <input id="authPassword" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+    <div id="authMsg" class="auth-msg"></div>
+    <div class="overlay-btns">
+      <button id="authSignIn" class="overlay-btn primary">Sign in</button>
+      <button id="authSignUp" class="overlay-btn">Create account</button>
+    </div>
+    <button id="authSkip" class="auth-skip">Use on this device only</button>
+  </div>
+</div>
+
+<div id="completedPanel" class="side-panel">
+  <div class="trash-header">
+    <h2>Completed Tasks</h2>
+    <div class="trash-header-actions">
+      <button id="completedClearBtn">Clear all</button>
+      <button id="completedCloseBtn">×</button>
+    </div>
+  </div>
+  <div class="trash-list" id="completedList"></div>
+</div>
+
+<div id="searchPanel" class="side-panel">
+  <div class="search-header">
+    <div class="search-input-wrap">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"/>
+        <path d="M21 21l-4.35-4.35"/>
+      </svg>
+      <input id="searchInput" type="text" placeholder="Search tasks..." autocomplete="off" spellcheck="false">
+    </div>
+    <button id="searchCloseBtn">×</button>
+  </div>
+  <div class="trash-list" id="searchResultsList"></div>
+</div>
+
+<div id="detailPanel" class="side-panel">
+  <div class="trash-header">
+    <h2 id="detailTitle" contenteditable="true" spellcheck="false">Task</h2>
+    <div class="trash-header-actions">
+      <button id="detailDeleteBtn" title="Delete">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16"/>
+          <path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>
+          <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/>
+          <path d="M10 11v6"/>
+          <path d="M14 11v6"/>
+        </svg>
+      </button>
+      <button id="detailSaveBtn">Save</button>
+      <button id="detailCloseBtn">×</button>
+    </div>
+  </div>
+  <div class="detail-body">
+    <div class="detail-recurring-row">
+      <span class="detail-section-label">Repeat Daily</span>
+      <button id="detailRecurringToggle" class="toggle-switch"><span class="toggle-knob"></span></button>
+    </div>
+    <div>
+      <div class="detail-section-label">Notes</div>
+      <textarea id="detailNotes" placeholder="Add notes..." style="margin-top:8px;"></textarea>
+    </div>
+    <div id="detailChecklistSection" class="hidden">
+      <div class="detail-section-label">Checklist</div>
+      <ul class="checklist-list" id="detailChecklist" style="margin-top:8px;"></ul>
+      <button id="detailAddChecklistItemBtn">+ Add item</button>
+    </div>
+    <button id="detailAddChecklistBtn">+ Add checklist</button>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script>
+// ---- Cloud sync setup (Supabase) ----
+// Paste your own Project URL and anon/public key between the quotes to turn on login + sync.
+// Leave them as-is and the app simply keeps data in this browser.
+// Your keys live in a separate file called config.js (so updating this page never wipes them).
+// Fallback: you can also paste them here.
+const APP_CONFIG = window.APP_CONFIG || {};
+const SUPABASE_URL_RAW = APP_CONFIG.supabaseUrl || 'PASTE_YOUR_PROJECT_URL_HERE';
+const SUPABASE_ANON_KEY_RAW = APP_CONFIG.supabaseAnonKey || 'PASTE_YOUR_ANON_KEY_HERE';
+// Tidy common paste mistakes: extra spaces, or a URL with a path on the end (e.g. /rest/v1/ or /dashboard/...).
+const SUPABASE_ANON_KEY = SUPABASE_ANON_KEY_RAW.trim();
+const SUPABASE_URL = (()=>{ try{ return new URL(SUPABASE_URL_RAW.trim()).origin; }catch(e){ return SUPABASE_URL_RAW.trim(); } })();
+
+const STORAGE_KEY = 'tasks-topics-v1';
+const hasClaudeStorage = (typeof window.storage !== 'undefined') && window.storage && typeof window.storage.get === 'function';
+async function storageGet(key){
+  if(hasClaudeStorage){ const r = await window.storage.get(key, false); return (r && r.value) ? r.value : null; }
+  try{ return localStorage.getItem(key); }catch(e){ return null; }
+}
+async function storageSet(key, val){
+  if(hasClaudeStorage){ await window.storage.set(key, val, false); return; }
+  localStorage.setItem(key, val);
+}
+let data = { days: [] };
+
+function uid(){ return Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4); }
+
+function todaysDateTitle(){
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const d = new Date();
+  return months[d.getMonth()] + ' ' + d.getDate();
+}
+
+function formatDateBadge(iso){
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const parts = (iso || '').split('-').map(Number);
+  if(parts.length !== 3 || !parts[1]) return '';
+  return months[parts[1] - 1] + ' ' + parts[2];
+}
+
+function preventIOSZoom(el){
+  el.addEventListener('focus', ()=>{
+    el.dataset.origFontSize = getComputedStyle(el).fontSize;
+    el.style.fontSize = '16px';
+  });
+  el.addEventListener('blur', ()=>{
+    el.style.fontSize = el.dataset.origFontSize || '';
+  });
+}
+
+let DEFAULT_SECTION_COLOR = '#38b6ff';
+let PINNED_SECTION_COLOR = '#1E7FB0';
+
+// Construction-site scene: a tower crane lifting a beam beside a steel frame going up,
+// with a hazard-striped curb along the ground. Drawn in a 1200x200 box (stretched on phones).
+function hazardStripes(x0, x1, y0, y1, period, c){
+  let d = '';
+  for(let x = x0 - period; x < x1 + period; x += period){
+    d += 'M' + x + ',' + y1 + ' L' + (x + period/2) + ',' + y1 + ' L' + (x + period) + ',' + y0 + ' L' + (x + period/2) + ',' + y0 + ' Z ';
+  }
+  return d;
+}
+function constructionScene(c){
+  // Everything here sits in 1200x200 scene units, ground line at y=160.
+  let lattice = '';
+  for(let y = 36; y < 156; y += 24) lattice += 'M252,' + y + ' L270,' + (y + 12) + ' L252,' + (y + 24) + ' ';
+  let frame = '';
+  [590, 670, 750, 830].forEach(x => { frame += '<rect x="' + x + '" y="72" width="8" height="88" fill="' + c.wave2 + '"/>'; });
+  [72, 104, 136].forEach(y => { frame += '<rect x="586" y="' + y + '" width="260" height="7" fill="' + c.wave1 + '"/>'; });
+  let braces = 'M598,79 L670,104 M678,104 L750,79 M758,79 L830,104 M598,111 L670,136 M678,136 L750,111';
+  return `
+  <circle cx="1040" cy="52" r="24" fill="${c.sun}" opacity="0.9"/>
+  <g fill="${c.wave3}" opacity="0.35">
+    <rect x="930" y="96" width="60" height="64"/><rect x="1000" y="70" width="50" height="90"/>
+    <rect x="1060" y="104" width="70" height="56"/><rect x="1140" y="84" width="60" height="76"/>
+    <rect x="40" y="110" width="50" height="50"/><rect x="430" y="118" width="70" height="42"/>
+  </g>
+  ${frame}
+  <path d="${braces}" stroke="${c.wave1}" stroke-width="3" fill="none"/>
+  <rect x="580" y="60" width="280" height="6" fill="${c.dark}"/>
+  <g>
+    <rect x="248" y="28" width="12" height="132" fill="${c.accent}"/>
+    <path d="${lattice}" stroke="${c.dark}" stroke-width="3" fill="none"/>
+    <rect x="130" y="24" width="360" height="9" fill="${c.accent}"/>
+    <path d="M254,6 L140,24 M254,6 L470,24" stroke="${c.accent}" stroke-width="2.5" fill="none"/>
+    <rect x="248" y="2" width="12" height="8" fill="${c.accent}"/>
+    <rect x="132" y="33" width="34" height="26" fill="${c.dark}"/>
+    <rect x="262" y="33" width="22" height="18" fill="${c.dark}"/>
+    <rect x="266" y="37" width="14" height="9" fill="${c.sun}" opacity="0.8"/>
+    <line x1="430" y1="33" x2="430" y2="92" stroke="${c.wave1}" stroke-width="2.5"/>
+    <rect x="420" y="33" width="20" height="8" fill="${c.dark}"/>
+    <path d="M430,92 L412,112 M430,92 L448,112" stroke="${c.wave1}" stroke-width="2" fill="none"/>
+    <rect x="394" y="112" width="72" height="9" fill="${c.wave2}"/>
+    <rect x="234" y="150" width="40" height="10" fill="${c.dark}"/>
+  </g>`;
+}
+function beachBanner(c){
+  return `
+  <rect x="0" y="0" width="1200" height="200" fill="${c.bg}"/>
+  ${constructionScene(c)}
+  <rect x="0" y="160" width="1200" height="40" fill="${c.dark}"/>
+  <path d="${hazardStripes(0, 1200, 172, 192, 44, c)}" fill="${c.accent}"/>
+`;
+}
+
+// Wide-screen version: the same crane and steel frame at true size on the left, then a long
+// hazard-striped ground running on to the right, so nothing is stretched.
+const DESKTOP_BANNER_W = 4000, DESKTOP_BANNER_H = 76;
+function beachBannerDesktop(c){
+  const k = DESKTOP_BANNER_H / 200;
+  let skyline = '';
+  let x = 560, seed = 7;
+  while(x < DESKTOP_BANNER_W){
+    seed = (seed * 9301 + 49297) % 233280;
+    const w = 14 + (seed % 22), h = 10 + ((seed >> 3) % 30);
+    skyline += '<rect x="' + x + '" y="' + (61 - h) + '" width="' + w + '" height="' + h + '"/>';
+    x += w + 20 + (seed % 60);
+  }
+  return `
+  <rect x="0" y="0" width="${DESKTOP_BANNER_W}" height="${DESKTOP_BANNER_H}" fill="${c.bg}"/>
+  <g fill="${c.wave3}" opacity="0.28">${skyline}</g>
+  <g transform="scale(${k})">${constructionScene(c)}</g>
+  <rect x="0" y="61" width="${DESKTOP_BANNER_W}" height="15" fill="${c.dark}"/>
+  <path d="${hazardStripes(0, DESKTOP_BANNER_W, 65, 73, 17, c)}" fill="${c.accent}"/>
+`;
+}
+
+// The construction scene is the only banner; these are the colorways it can wear.
+const BEACH_COLORS = {
+  orange: { label: 'Orange',   accent: '#FF751F', pinned: '#762F02', bg: '#2B0F00', sun: '#FFC98A', wave1: '#FFB47A', wave2: '#FF9A47', wave3: '#D9530F', dark: '#762F02' },
+  blue:   { label: 'Blue',     accent: '#38b6ff', pinned: '#1E7FB0', bg: '#04182B', sun: '#BFE6FF', wave1: '#8FD0FF', wave2: '#4DB8FF', wave3: '#1E7FB0', dark: '#0B3A5C' },
+  green:  { label: 'Green',    accent: '#2ECC71', pinned: '#1E9E55', bg: '#04210F', sun: '#C8F5D8', wave1: '#8EE6B1', wave2: '#4FD98A', wave3: '#1E9E55', dark: '#0A4A26' },
+  purple: { label: 'Purple',   accent: '#8c52ff', pinned: '#5E17EB', bg: '#1A0A33', sun: '#DCC8FF', wave1: '#B796FF', wave2: '#9E70FF', wave3: '#5E17EB', dark: '#2E1266' },
+  pink:   { label: 'Hot Pink', accent: '#FF2D95', pinned: '#C4166B', bg: '#2B0517', sun: '#FFC2E0', wave1: '#FF8FC4', wave2: '#FF4FA8', wave3: '#C4166B', dark: '#6B0A3A' }
+};
+// Older saves stored one of four scene themes; map each to the closest color so the accent doesn't jump.
+const LEGACY_THEME_COLORS = { mountains: 'blue', city: 'purple', forest: 'green', beach: 'orange' };
+function currentBeachColor(){
+  if(data.beachColor && BEACH_COLORS[data.beachColor]) return data.beachColor;
+  return LEGACY_THEME_COLORS[data.theme] || 'orange';
+}
+
+function applyTheme(colorKey){
+  const c = BEACH_COLORS[colorKey] || BEACH_COLORS.orange;
+  document.documentElement.style.setProperty('--accent', c.accent);
+  DEFAULT_SECTION_COLOR = c.accent;
+  PINNED_SECTION_COLOR = c.pinned;
+  const bannerEl = document.querySelector('.hero-banner svg');
+  if(bannerEl){
+    if(typeof isDesktop === 'function' && isDesktop()){
+      bannerEl.setAttribute('viewBox', '0 0 ' + DESKTOP_BANNER_W + ' ' + DESKTOP_BANNER_H);
+      bannerEl.setAttribute('preserveAspectRatio', 'xMinYMin slice');
+      bannerEl.innerHTML = beachBannerDesktop(c);
+    } else {
+      bannerEl.setAttribute('viewBox', '0 0 1200 200');
+      bannerEl.setAttribute('preserveAspectRatio', 'none');
+      bannerEl.innerHTML = beachBanner(c);
+    }
+  }
+}
+const PALETTE = ['#38b6ff', '#2bf645', '#ff38D3', '#f8fd11', '#ff8d08'];
+function getDayColor(day){
+  const key = (day.label || '').trim().toUpperCase();
+  if(key === 'DATES' || key === 'LISTS' || key === 'TASKS') return PINNED_SECTION_COLOR;
+  return DEFAULT_SECTION_COLOR;
+}
+function getContrastTextColor(hex){
+  const key = (hex || '').toLowerCase();
+  const lightColors = ['#f8fd11', '#ffffff', '#fff', '#ffff00'];
+  return lightColors.includes(key) ? '#141414' : '#ffffff';
+}
+
+function defaultData(){
+  const first = { id: uid(), label: 'MY TOPIC', tasks: [], cardExpanded: true };
+  const others = ['TASKS', 'DATES', 'LISTS'].map(name => ({ id: uid(), label: name, tasks: [] }));
+  const days = [first].concat(others);
+  return { days, trash: [], desktop: { columns: [[], [], [], []], expanded: { [first.id]: true } } };
+}
+
+async function load(){
+  let loaded;
+  try{
+    const raw = await storageGet(STORAGE_KEY);
+    loaded = raw ? JSON.parse(raw) : defaultData();
+  }catch(e){
+    loaded = defaultData();
+  }
+  adoptData(loaded);
+}
+
+// Install a data object as the live app state (used for startup, cloud pulls and imports).
+function adoptData(obj){
+  data = (obj && Array.isArray(obj.days)) ? obj : defaultData();
+  if(countTasks(data) > 0) sawContent = true;
+  if(!Array.isArray(data.trash)) data.trash = [];
+  data.days.forEach(d=>{
+    const key = (d.label || '').trim().toUpperCase();
+    if(key === 'BASECAMP') d.label = 'TASKS';
+  });
+  ensureTasksSection();
+  ensureRocksSection();
+  applyTheme(currentBeachColor());
+  document.getElementById('appTitle').textContent = data.appTitle || todaysDateTitle();
+  render();
+  renderTrash();
+  renderCompleted();
+}
+
+const appTitleEl = document.getElementById('appTitle');
+appTitleEl.textContent = todaysDateTitle();
+appTitleEl.addEventListener('blur', ()=>{
+  const val = appTitleEl.textContent.trim();
+  data.appTitle = val || todaysDateTitle();
+  appTitleEl.textContent = data.appTitle;
+  save();
+});
+appTitleEl.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); appTitleEl.blur(); } });
+preventIOSZoom(appTitleEl);
+
+let allowEmptyPush = false;
+let sawContent = false; // true once this page has held tasks, so deleting them all on purpose is respected
+let saveTimer = null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try{ await storageSet(STORAGE_KEY, JSON.stringify(data)); }
+    catch(e){ console.error('save failed', e); }
+    if(countTasks(data) > 0) sawContent = true;
+    takeSnapshot('auto');
+    cloudMarkDirty();
+  }, 250);
+}
+
+function findTaskById(id){
+  for(const day of data.days){ for(const t of day.tasks){ if(t.id===id) return t; } }
+  return null;
+}
+function findSubtaskAnywhere(id){
+  for(const day of data.days){
+    for(const t of day.tasks){
+      for(const s of (t.subtasks||[])){ if(s.id===id) return s; }
+    }
+  }
+  return null;
+}
+function deleteTaskToTrash(id){
+  for(const day of data.days){
+    const idx = day.tasks.findIndex(t => t.id === id);
+    if(idx > -1){
+      const [removed] = day.tasks.splice(idx, 1);
+      data.trash.unshift({
+        id: uid(), removedAt: Date.now(), dayId: day.id, dayLabel: day.label,
+        parentTaskId: null, parentTaskText: null, task: removed
+      });
+      return;
+    }
+    for(const t of day.tasks){
+      const sIdx = (t.subtasks || []).findIndex(s => s.id === id);
+      if(sIdx > -1){
+        const [removed] = t.subtasks.splice(sIdx, 1);
+        data.trash.unshift({
+          id: uid(), removedAt: Date.now(), dayId: day.id, dayLabel: day.label,
+          parentTaskId: t.id, parentTaskText: t.text, task: removed
+        });
+        return;
+      }
+    }
+  }
+}
+
+// Swiping a task right turns it into a subtask of the task directly above it in
+// the same day. If the task being demoted already had its own subtasks, those
+// can't go three levels deep, so they become siblings under the new parent
+// instead of getting silently dropped.
+function convertToSubtaskOfPrevious(taskId, parentId){
+  if(!parentId || taskId === parentId) return;
+  for(const day of data.days){
+    const idx = day.tasks.findIndex(t => t.id === taskId);
+    if(idx === -1) continue;
+    const parent = day.tasks.find(t => t.id === parentId);
+    if(!parent){ render(); return; }
+    const [task] = day.tasks.splice(idx, 1);
+    delete task.rock; delete task.rockOrigin;
+    parent.subtasks = parent.subtasks || [];
+    const ownSubtasks = task.subtasks || [];
+    task.subtasks = [];
+    // The task lands at the top of the parent's subtasks (its own subtasks follow it).
+    parent.subtasks.unshift(task, ...ownSubtasks);
+    parent.collapsed = false;
+    save(); render(); renderCompleted();
+    return;
+  }
+}
+
+function restoreTrashItem(trashId){
+  const idx = data.trash.findIndex(e => e.id === trashId);
+  if(idx === -1) return;
+  const entry = data.trash[idx];
+  let day = data.days.find(d => d.id === entry.dayId);
+  if(!day && entry.dayLabel && isTopicLabel(entry.dayLabel)){
+    day = data.days.find(d => (d.label || '').trim().toUpperCase() === entry.dayLabel.trim().toUpperCase());
+    if(!day){
+      day = { id: entry.dayId, label: entry.dayLabel, tasks: [], cardExpanded: true };
+      const lastTopic = data.days.filter(d => isTopicLabel(d.label)).pop();
+      data.days.splice(lastTopic ? data.days.indexOf(lastTopic) + 1 : 0, 0, day);
+    }
+  }
+  if(day){
+    const parent = entry.parentTaskId ? day.tasks.find(t => t.id === entry.parentTaskId) : null;
+    if(parent){
+      parent.subtasks = parent.subtasks || [];
+      parent.subtasks.push(entry.task);
+    } else {
+      day.tasks.push(entry.task);
+    }
+  }
+  data.trash.splice(idx, 1);
+  save(); render(); renderTrash();
+}
+
+function deleteForever(trashId){
+  data.trash = data.trash.filter(e => e.id !== trashId);
+  save(); renderTrash();
+}
+
+function emptyTrash(){
+  data.trash = [];
+  save(); renderTrash();
+}
+
+function timeAgo(ts){
+  const diff = Math.max(0, Date.now() - ts);
+  const mins = Math.floor(diff / 60000);
+  if(mins < 1) return 'just now';
+  if(mins < 60) return mins + 'm ago';
+  const hrs = Math.floor(mins / 60);
+  if(hrs < 24) return hrs + 'h ago';
+  return Math.floor(hrs / 24) + 'd ago';
+}
+
+function renderTrash(){
+  const badge = document.getElementById('trashBadge');
+  if(data.trash.length){
+    badge.textContent = String(data.trash.length);
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+
+  const list = document.getElementById('trashList');
+  list.innerHTML = '';
+  if(!data.trash.length){
+    const msg = document.createElement('div');
+    msg.className = 'trash-empty-msg';
+    msg.textContent = 'No deleted tasks.';
+    list.appendChild(msg);
+    return;
+  }
+  data.trash.forEach(entry=>{
+    const item = document.createElement('div');
+    item.className = 'trash-item';
+
+    const text = document.createElement('div');
+    text.className = 't-text';
+    text.textContent = entry.task.text;
+    item.appendChild(text);
+
+    const meta = document.createElement('div');
+    meta.className = 't-meta';
+    meta.textContent = (entry.parentTaskText ? ('Subtask of "' + entry.parentTaskText + '" · ') : '')
+      + entry.dayLabel + ' · ' + timeAgo(entry.removedAt);
+    item.appendChild(meta);
+
+    const actions = document.createElement('div');
+    actions.className = 't-actions';
+    const restoreBtn = document.createElement('button');
+    restoreBtn.textContent = 'Restore';
+    restoreBtn.addEventListener('click', ()=> restoreTrashItem(entry.id));
+    actions.appendChild(restoreBtn);
+    const foreverBtn = document.createElement('button');
+    foreverBtn.className = 'forever';
+    foreverBtn.textContent = 'Delete forever';
+    foreverBtn.addEventListener('click', ()=> deleteForever(entry.id));
+    actions.appendChild(foreverBtn);
+    item.appendChild(actions);
+
+    list.appendChild(item);
+  });
+}
+
+function getCompletedEntries(){
+  const entries = [];
+  data.days.forEach(day=>{
+    day.tasks.forEach(task=>{
+      if(task.done && !(task.subtasks && task.subtasks.length)){
+        entries.push({ text: task.text, dayLabel: day.label, parentText: null, ref: task });
+      }
+      (task.subtasks || []).forEach(sub=>{
+        if(sub.done){
+          entries.push({ text: sub.text, dayLabel: day.label, parentText: task.text, ref: sub });
+        }
+      });
+    });
+  });
+  return entries;
+}
+
+function renderCompleted(){
+  const entries = getCompletedEntries();
+  const badge = document.getElementById('completedBadge');
+  if(entries.length){
+    badge.textContent = String(entries.length);
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+
+  const list = document.getElementById('completedList');
+  list.innerHTML = '';
+  if(!entries.length){
+    const msg = document.createElement('div');
+    msg.className = 'trash-empty-msg';
+    msg.textContent = 'No completed tasks yet.';
+    list.appendChild(msg);
+    return;
+  }
+  entries.forEach(entry=>{
+    const item = document.createElement('div');
+    item.className = 'trash-item';
+
+    const text = document.createElement('div');
+    text.className = 't-text';
+    text.textContent = entry.text;
+    item.appendChild(text);
+
+    const meta = document.createElement('div');
+    meta.className = 't-meta';
+    meta.textContent = (entry.parentText ? ('Subtask of "' + entry.parentText + '" · ') : '') + entry.dayLabel;
+    item.appendChild(meta);
+
+    const actions = document.createElement('div');
+    actions.className = 't-actions';
+    const uncheckBtn = document.createElement('button');
+    uncheckBtn.textContent = 'Uncheck';
+    uncheckBtn.addEventListener('click', ()=>{
+      entry.ref.done = false;
+      save(); render(); renderCompleted();
+    });
+    actions.appendChild(uncheckBtn);
+    const delBtn = document.createElement('button');
+    delBtn.textContent = 'Delete';
+    delBtn.addEventListener('click', ()=>{
+      deleteTaskToTrash(entry.ref.id);
+      save(); render(); renderTrash(); renderCompleted();
+    });
+    actions.appendChild(delBtn);
+    item.appendChild(actions);
+
+    list.appendChild(item);
+  });
+}
+
+function getAllSearchEntries(){
+  const entries = [];
+  data.days.forEach(day=>{
+    day.tasks.forEach(task=>{
+      entries.push({
+        text: task.text, dayLabel: day.label, parentText: null,
+        status: task.done ? 'completed' : 'current', ref: task, day
+      });
+      (task.subtasks || []).forEach(sub=>{
+        entries.push({
+          text: sub.text, dayLabel: day.label, parentText: task.text,
+          status: sub.done ? 'completed' : 'current', ref: sub, day
+        });
+      });
+    });
+  });
+  data.trash.forEach(entry=>{
+    entries.push({
+      text: entry.task.text, dayLabel: entry.dayLabel, parentText: entry.parentTaskText,
+      status: 'deleted', trashId: entry.id
+    });
+  });
+  return entries;
+}
+
+const STATUS_LABELS = { current: 'Current', completed: 'Completed', deleted: 'Deleted' };
+
+function renderSearchResults(){
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  const list = document.getElementById('searchResultsList');
+  list.innerHTML = '';
+
+  if(!query){
+    const msg = document.createElement('div');
+    msg.className = 'trash-empty-msg';
+    msg.textContent = 'Type to search current, completed, and deleted tasks.';
+    list.appendChild(msg);
+    return;
+  }
+
+  const matches = getAllSearchEntries().filter(e => e.text && e.text.toLowerCase().includes(query));
+
+  if(!matches.length){
+    const msg = document.createElement('div');
+    msg.className = 'trash-empty-msg';
+    msg.textContent = 'No matches found.';
+    list.appendChild(msg);
+    return;
+  }
+
+  matches.forEach(entry=>{
+    const item = document.createElement('div');
+    item.className = 'trash-item search-result';
+
+    const text = document.createElement('div');
+    text.className = 't-text';
+    text.textContent = entry.text;
+    item.appendChild(text);
+
+    const meta = document.createElement('div');
+    meta.className = 't-meta';
+    const statusSpan = document.createElement('span');
+    statusSpan.className = 't-status status-' + entry.status;
+    statusSpan.textContent = STATUS_LABELS[entry.status];
+    meta.appendChild(statusSpan);
+    const rest = document.createTextNode(
+      ' · ' + (entry.parentText ? ('Subtask of "' + entry.parentText + '" · ') : '') + entry.dayLabel
+    );
+    meta.appendChild(rest);
+    item.appendChild(meta);
+
+    if(entry.status === 'completed'){
+      const actions = document.createElement('div');
+      actions.className = 't-actions';
+      const uncheckBtn = document.createElement('button');
+      uncheckBtn.textContent = 'Uncheck';
+      uncheckBtn.addEventListener('click', e=>{
+        e.stopPropagation();
+        entry.ref.done = false;
+        save(); render(); renderCompleted(); renderSearchResults();
+      });
+      actions.appendChild(uncheckBtn);
+      item.appendChild(actions);
+    } else if(entry.status === 'deleted'){
+      const actions = document.createElement('div');
+      actions.className = 't-actions';
+      const restoreBtn = document.createElement('button');
+      restoreBtn.textContent = 'Restore';
+      restoreBtn.addEventListener('click', e=>{
+        e.stopPropagation();
+        restoreTrashItem(entry.trashId);
+        renderSearchResults();
+      });
+      actions.appendChild(restoreBtn);
+      item.appendChild(actions);
+    } else {
+      // Current task/subtask: tapping the result jumps to it in the app.
+      item.addEventListener('click', ()=>{
+        if(entry.day){
+          setCardOpen(entry.day, true);
+          const parentTask = entry.parentText ? entry.day.tasks.find(t => t.text === entry.parentText) : null;
+          if(parentTask) parentTask.collapsed = false;
+        }
+        save(); render();
+        document.getElementById('searchPanel').classList.remove('open');
+        setTimeout(()=>{
+          const dayEl = entry.day && document.querySelector('.day[data-day-id="' + entry.day.id + '"]');
+          if(dayEl) dayEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 50);
+      });
+    }
+
+    list.appendChild(item);
+  });
+}
+
+let currentDetailSub = null;
+
+function openDetail(sub, focusNotes){
+  currentDetailSub = sub;
+  renderDetailPanel();
+  document.getElementById('detailPanel').classList.add('open');
+  if(focusNotes){
+    setTimeout(()=>{ document.getElementById('detailNotes').focus(); }, 50);
+  }
+}
+function closeDetail(){
+  document.getElementById('detailPanel').classList.remove('open');
+  currentDetailSub = null;
+}
+
+function renderDetailPanel(){
+  if(!currentDetailSub) return;
+  const sub = currentDetailSub;
+  const titleEl = document.getElementById('detailTitle');
+  if(document.activeElement !== titleEl) titleEl.textContent = sub.text || '';
+
+  document.getElementById('detailRecurringToggle').classList.toggle('on', !!sub.recurring);
+
+  const notes = document.getElementById('detailNotes');
+  if(document.activeElement !== notes) notes.value = sub.notes || '';
+
+  const hasChecklist = Array.isArray(sub.checklist);
+  document.getElementById('detailChecklistSection').classList.toggle('hidden', !hasChecklist);
+  document.getElementById('detailAddChecklistBtn').classList.toggle('hidden', hasChecklist);
+
+  const list = document.getElementById('detailChecklist');
+  list.innerHTML = '';
+  if(hasChecklist){
+    sub.checklist.forEach(item=>{
+      const li = document.createElement('li');
+      li.className = 'checklist-item' + (item.done ? ' done' : '');
+
+      const cb = document.createElement('span');
+      cb.className = 'checkbox';
+      cb.addEventListener('click', ()=>{
+        item.done = !item.done; save(); render(); renderDetailPanel();
+      });
+      li.appendChild(cb);
+
+      const text = document.createElement('span');
+      text.className = 'c-text';
+      text.contentEditable = true;
+      text.textContent = item.text;
+      text.addEventListener('blur', ()=>{ item.text = text.textContent.trim(); save(); render(); });
+      text.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); text.blur(); } });
+      preventIOSZoom(text);
+      li.appendChild(text);
+
+      const del = document.createElement('button');
+      del.className = 'c-del';
+      del.textContent = '×';
+      del.addEventListener('click', ()=>{
+        sub.checklist = sub.checklist.filter(i => i.id !== item.id);
+        save(); render(); renderDetailPanel();
+      });
+      li.appendChild(del);
+
+      list.appendChild(li);
+    });
+  }
+}
+
+document.getElementById('detailCloseBtn').addEventListener('click', closeDetail);
+document.getElementById('detailSaveBtn').addEventListener('click', ()=>{
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  closeDetail();
+});
+
+document.getElementById('detailDeleteBtn').addEventListener('click', ()=>{
+  if(!currentDetailSub) return;
+  const id = currentDetailSub.id;
+  deleteTaskToTrash(id);
+  save();
+  closeDetail();
+  render();
+  renderTrash();
+});
+
+const detailTitleEl = document.getElementById('detailTitle');
+preventIOSZoom(detailTitleEl);
+detailTitleEl.addEventListener('blur', ()=>{
+  if(!currentDetailSub) return;
+  const val = detailTitleEl.textContent.trim();
+  currentDetailSub.text = val || currentDetailSub.text;
+  save(); render(); renderDetailPanel();
+});
+detailTitleEl.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); detailTitleEl.blur(); } });
+
+const detailNotesEl = document.getElementById('detailNotes');
+preventIOSZoom(detailNotesEl);
+detailNotesEl.addEventListener('input', ()=>{
+  if(currentDetailSub){ currentDetailSub.notes = detailNotesEl.value; save(); }
+});
+detailNotesEl.addEventListener('blur', ()=>{ render(); });
+
+document.getElementById('detailRecurringToggle').addEventListener('click', ()=>{
+  if(!currentDetailSub) return;
+  currentDetailSub.recurring = !currentDetailSub.recurring;
+  save(); render(); renderDetailPanel();
+});
+
+document.getElementById('detailAddChecklistBtn').addEventListener('click', ()=>{
+  if(!currentDetailSub) return;
+  currentDetailSub.checklist = [];
+  save(); render(); renderDetailPanel();
+});
+
+document.getElementById('detailAddChecklistItemBtn').addEventListener('click', ()=>{
+  if(!currentDetailSub) return;
+  const list = document.getElementById('detailChecklist');
+  const li = document.createElement('li');
+  li.className = 'checklist-item';
+  const input = document.createElement('input');
+  input.placeholder = 'New item';
+  input.style.cssText = 'flex:1;background:none;border:none;color:var(--text);font-size:13.5px;outline:none;';
+  preventIOSZoom(input);
+  li.appendChild(input);
+  list.appendChild(li);
+  input.focus();
+  let committed = false;
+  function commit(){
+    if(committed) return;
+    committed = true;
+    const val = input.value.trim();
+    if(val){
+      currentDetailSub.checklist.push({ id: uid(), text: val, done: false });
+      save(); render(); renderDetailPanel();
+    } else {
+      li.remove();
+    }
+  }
+  input.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ commit(); }
+    if(e.key==='Escape'){ committed = true; li.remove(); }
+  });
+  input.addEventListener('blur', commit);
+});
+
+const recentlyAddedDayIds = new Set();
+let daysSortable = null;
+
+const RESERVED_LABELS = ['TASKS','DATES','LISTS','ROCKS','NEW','BASECAMP'];
+function isTopicLabel(label){ return !RESERVED_LABELS.includes((label || '').trim().toUpperCase()); }
+
+function todayDateString(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// Recurring tasks come back unchecked each new day. Topics have no days, so nothing else resets.
+function checkDailyReset(){
+  const today = todayDateString();
+  if(data.lastResetDate === today) return false;
+  data.days.forEach(day=>{
+    day.tasks.forEach(task=>{
+      if(task.recurring && task.done) task.done = false;
+      (task.subtasks || []).forEach(sub=>{
+        if(sub.recurring && sub.done) sub.done = false;
+      });
+    });
+  });
+  data.lastResetDate = today;
+  return true;
+}
+
+function countDayItems(day){
+  let count = 0;
+  day.tasks.forEach(t=>{
+    if(!t.done) count++;
+    (t.subtasks || []).forEach(s=>{ if(!s.done) count++; });
+  });
+  return count;
+}
+
+// ---- Desktop board helpers ----
+const desktopMQ = (window.matchMedia && window.matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)')) || null;
+function isDesktop(){ return !!(desktopMQ && desktopMQ.matches); }
+if(desktopMQ){
+  const onChange = ()=>{ if(typeof data !== 'undefined' && data){ applyTheme(currentBeachColor()); render(); } };
+  if(desktopMQ.addEventListener) desktopMQ.addEventListener('change', onChange);
+  else if(desktopMQ.addListener) desktopMQ.addListener(onChange);
+}
+function desktopState(){
+  if(!data.desktop || typeof data.desktop !== 'object') data.desktop = {};
+  if(!Array.isArray(data.desktop.columns)) data.desktop.columns = [[], [], [], []];
+  if(!data.desktop.expanded || typeof data.desktop.expanded !== 'object') data.desktop.expanded = {};
+  return data.desktop;
+}
+// Desktop remembers open/closed per card on its own, so the phone's layout is never touched.
+function isCardOpen(day, isWeekday){
+  if(isDesktop()) return !!desktopState().expanded[day.id];
+  return isWeekday ? !!day.cardExpanded : true;
+}
+function setCardOpen(day, open){
+  if(isDesktop()) desktopState().expanded[day.id] = !!open;
+  else day.cardExpanded = !!open;
+}
+// Which column each visible card lives in (new cards go into the shortest column; Rocks goes on top of column 1).
+function layoutColumns(visibleDays){
+  const st = desktopState();
+  const ids = new Set(visibleDays.map(d => d.id));
+  const cols = st.columns.map(col => col.filter(id => ids.has(id)));
+  const placed = new Set(cols.flat());
+  const fresh = visibleDays.filter(d => !placed.has(d.id));
+  const firstTime = placed.size === 0;
+  let spread = 0;
+  fresh.forEach((d)=>{
+    if(isRocksDay(d) || isNewDay(d)){ cols[0].unshift(d.id); return; }
+    const k = (d.label || '').trim().toUpperCase();
+    let target = 0;
+    if(firstTime){
+      // First open: days fan out over the first columns; TASKS / DATES / LISTS stack in the last one.
+      target = (k === 'TASKS' || k === 'DATES' || k === 'LISTS') ? cols.length - 1 : (spread++ % Math.max(1, cols.length - 1));
+    }
+    else { cols.forEach((c, k)=>{ if(c.length < cols[target].length) target = k; }); }
+    cols[target].push(d.id);
+  });
+  st.columns = cols;
+  return cols;
+}
+function saveBoardLayout(){
+  const st = desktopState();
+  st.columns = Array.from(document.querySelectorAll('#board > .board-col')).map(col =>
+    Array.from(col.querySelectorAll(':scope > .day')).map(el => el.dataset.dayId));
+  save();
+}
+let boardSortables = [];
+function buildBoard(dayEls, visibleDays){
+  const board = document.getElementById('board');
+  boardSortables.forEach(s => { try{ s.destroy(); }catch(e){} });
+  boardSortables = [];
+  board.innerHTML = '';
+  const cols = layoutColumns(visibleDays);
+  const byId = {};
+  dayEls.forEach(el => { byId[el.dataset.dayId] = el; });
+  cols.forEach(ids=>{
+    const colEl = document.createElement('div');
+    colEl.className = 'board-col';
+    ids.forEach(id => { if(byId[id]) colEl.appendChild(byId[id]); });
+    board.appendChild(colEl);
+    boardSortables.push(new Sortable(colEl, {
+      group: 'board-cards',
+      animation: 150,
+      handle: '.card-grip',
+      draggable: '.day',
+      fallbackOnBody: true,
+      ghostClass: 'sortable-ghost',
+      onStart: ()=>{ document.body.classList.add('card-dragging'); },
+      onEnd: ()=>{ document.body.classList.remove('card-dragging'); saveBoardLayout(); }
+    }));
+  });
+}
+
+function render(){
+  if(checkDailyReset()) save();
+  const container = document.getElementById('days');
+  container.innerHTML = '';
+  const pinnedContainer = document.getElementById('pinnedDays');
+  pinnedContainer.innerHTML = '';
+  const rocksContainer = document.getElementById('rocksDays');
+  rocksContainer.innerHTML = '';
+  const newContainer = document.getElementById('newDays');
+  newContainer.innerHTML = '';
+
+  const desktop = isDesktop();
+  document.body.classList.toggle('desktop-mode', desktop);
+  const visibleDays = data.days.filter(day => {
+    const key = (day.label || '').trim().toUpperCase();
+    if(key === 'NEW') return (day.tasks || []).some(t => !t.done || (t.subtasks && t.subtasks.length > 0)) || recentlyAddedDayIds.has(day.id);
+    if(key === 'ROCKS') return (day.tasks || []).some(t => !t.done || (t.subtasks && t.subtasks.length > 0));
+    return true;
+  });
+  const builtDayEls = [];
+
+  visibleDays.forEach(day=>{
+    const dayEl = document.createElement('div');
+    dayEl.className = 'day';
+    dayEl.dataset.dayId = day.id;
+    const bgColor = getDayColor(day);
+    const sectionLabel = (day.label || '').trim().toUpperCase();
+    const isOldBarStyle = sectionLabel === 'DATES' || sectionLabel === 'LISTS' || sectionLabel === 'TASKS';
+    const isDatesSection = sectionLabel === 'DATES';
+    const isListsSection = sectionLabel === 'LISTS';
+    const isWeekday = isTopicLabel(sectionLabel);
+    const isRocksSection = sectionLabel === 'ROCKS';
+    const isNewSection = sectionLabel === 'NEW';
+    const isCollapsedCard = (desktop || isWeekday) && !isCardOpen(day, isWeekday);
+    dayEl.style.borderLeftColor = 'transparent';
+    if(isWeekday) dayEl.classList.add('weekday-card', 'topic-card');
+    if(isOldBarStyle) dayEl.classList.add('weekday-card', 'pinned-card');
+    if(isDatesSection) dayEl.classList.add('dates-card');
+    if(isListsSection) dayEl.classList.add('lists-card');
+    if(isRocksSection) dayEl.classList.add('weekday-card', 'rocks-card');
+    if(isNewSection) dayEl.classList.add('weekday-card', 'new-card');
+    if(isCollapsedCard) dayEl.classList.add('card-collapsed');
+
+    const header = document.createElement('div');
+    header.className = 'day-header basecamp-header';
+
+    const topRow = document.createElement('div');
+    topRow.className = 'header-top-row';
+
+    const titleGroup = document.createElement('div');
+    titleGroup.style.cssText = 'display:flex;align-items:baseline;gap:8px;min-width:0;';
+
+    const label = document.createElement('span');
+    label.className = 'basecamp-title';
+    label.textContent = day.label;
+    label.contentEditable = !isCollapsedCard && !isRocksSection && !isNewSection;
+    label.addEventListener('blur', ()=>{
+      const newText = label.textContent.trim().replace(/\s+/g, ' ');
+      if(!newText || newText === day.label || !isTopicLabel(newText)){ label.textContent = day.label; return; }
+      day.label = newText;
+      save(); render();
+    });
+    preventIOSZoom(label);
+    titleGroup.appendChild(label);
+
+    topRow.appendChild(titleGroup);
+
+    const right = document.createElement('div');
+    right.style.cssText = 'display:flex;align-items:center;';
+    const activeTasks = day.tasks.filter(t => !t.done || (t.subtasks && t.subtasks.length > 0));
+    const count = document.createElement('div');
+    count.className = 'count';
+    count.textContent = activeTasks.length ? String(activeTasks.length) : '';
+    right.appendChild(count);
+
+    if(isDatesSection || isListsSection){
+      const addBtn = document.createElement('button');
+      addBtn.className = 'card-add-btn';
+      addBtn.textContent = '+';
+      addBtn.title = isDatesSection ? 'Add a date' : 'Add a list';
+      addBtn.addEventListener('click', e=>{
+        e.stopPropagation();
+        if(isCollapsedCard){ setCardOpen(day, true); save(); render(); }
+        const ul = document.querySelector('.day[data-day-id="' + day.id + '"] > .task-list');
+        if(ul) startInlineAdd(ul, null, day.id);
+      });
+      right.appendChild(addBtn);
+    }
+
+    if(desktop || isWeekday){
+      const grip = document.createElement('span');
+      grip.className = 'card-grip';
+      grip.textContent = '⋮⋮';
+      grip.title = 'Drag to move this card';
+      grip.addEventListener('click', e=> e.stopPropagation());
+      right.appendChild(grip);
+    }
+
+    if(isWeekday || desktop){
+      const cardToggle = document.createElement('button');
+      cardToggle.className = 'card-toggle-arrow' + (isCollapsedCard ? ' is-collapsed' : '');
+      cardToggle.textContent = '▼';
+      cardToggle.title = 'Expand/collapse this card';
+      cardToggle.addEventListener('click', e=>{
+        e.stopPropagation();
+        setCardOpen(day, !isCardOpen(day, isWeekday));
+        save(); render();
+      });
+      right.appendChild(cardToggle);
+    }
+
+
+    topRow.appendChild(right);
+    header.appendChild(topRow);
+
+    const underline = document.createElement('div');
+    underline.className = 'header-underline';
+    header.appendChild(underline);
+
+    dayEl.appendChild(header);
+
+    if(isCollapsedCard){
+      const summary = document.createElement('div');
+      summary.className = 'card-summary';
+      const itemCount = countDayItems(day);
+      summary.textContent = itemCount + (itemCount === 1 ? ' item' : ' items');
+      dayEl.appendChild(summary);
+
+      const ul = document.createElement('ul');
+      ul.className = 'task-list collapsed-dropzone';
+      ul.dataset.dayId = day.id;
+      activeTasks.forEach((task, idx) => ul.appendChild(renderTask(task, true, bgColor, isDatesSection, isListsSection, activeTasks[idx - 1] || null)));
+      dayEl.appendChild(ul);
+      initSortable(ul);
+
+      dayEl.addEventListener('click', e=>{
+        if(e.target.closest('.card-toggle-arrow') || e.target.closest('.card-grip') || e.target.closest('.card-add-btn')) return;
+        setCardOpen(day, true);
+        save(); render();
+      });
+    } else {
+      if(countDayItems(day) === 0){
+        const emptyNote = document.createElement('div');
+        emptyNote.className = 'card-summary';
+        emptyNote.textContent = '0 items';
+        dayEl.appendChild(emptyNote);
+      }
+      const ul = document.createElement('ul');
+      ul.className = 'task-list';
+      ul.dataset.dayId = day.id;
+      activeTasks.forEach((task, idx) => ul.appendChild(renderTask(task, true, bgColor, isDatesSection, isListsSection, activeTasks[idx - 1] || null)));
+      dayEl.appendChild(ul);
+      initSortable(ul);
+      if(isWeekday){
+        const delBtn = document.createElement('button');
+        delBtn.className = 'topic-delete-btn';
+        delBtn.textContent = 'Delete topic';
+        delBtn.addEventListener('click', e=>{ e.stopPropagation(); deleteTopic(day.id); });
+        dayEl.appendChild(delBtn);
+      }
+    }
+
+    builtDayEls.push(dayEl);
+    if(isNewSection){
+      newContainer.appendChild(dayEl);
+    } else if(isRocksSection){
+      rocksContainer.appendChild(dayEl);
+    } else if(isOldBarStyle){
+      pinnedContainer.appendChild(dayEl);
+    } else {
+      container.appendChild(dayEl);
+    }
+  });
+
+  if(desktop) buildBoard(builtDayEls, visibleDays);
+
+  if(daysSortable){ daysSortable.destroy(); daysSortable = null; }
+  if(!desktop && typeof Sortable !== 'undefined'){
+    daysSortable = Sortable.create(container, {
+      animation: 150, handle: '.card-grip', draggable: '.day',
+      ghostClass: 'sortable-ghost', chosenClass: 'sortable-chosen',
+      onEnd: ()=>{ reorderDaysFromDOM(); }
+    });
+  }
+}
+
+function addTopic(){
+  const rec = data.days.filter(d => isTopicLabel(d.label));
+  const day = { id: uid(), label: 'NEW TOPIC', tasks: [], cardExpanded: true };
+  const lastTopic = rec[rec.length - 1];
+  const at = lastTopic ? data.days.indexOf(lastTopic) + 1 : 0;
+  data.days.splice(at, 0, day);
+  setCardOpen(day, true);
+  document.getElementById('searchPanel').classList.remove('open');
+  save(); render();
+  const dayEl = document.querySelector('.day[data-day-id="' + day.id + '"]');
+  if(!dayEl) return;
+  dayEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const title = dayEl.querySelector('.basecamp-title');
+  if(title){
+    title.focus();
+    try{ const r = document.createRange(); r.selectNodeContents(title); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }catch(e){}
+  }
+}
+
+async function deleteTopic(dayId){
+  const day = data.days.find(d => d.id === dayId);
+  if(!day) return;
+  const n = day.tasks.length;
+  if(n > 0){
+    const ans = await askChoice('Delete "' + day.label + '"?',
+      'Its ' + n + ' task' + (n === 1 ? '' : 's') + ' will move to the Deleted list (trash icon), where you can restore them.',
+      [{ label: 'Keep topic', value: 'no', primary: true }, { label: 'Delete topic', value: 'yes' }]);
+    if(ans !== 'yes') return;
+  }
+  day.tasks.forEach(t => {
+    data.trash.unshift({ id: uid(), removedAt: Date.now(), dayId: day.id, dayLabel: day.label, parentTaskId: null, parentTaskText: null, task: t });
+  });
+  data.days = data.days.filter(d => d.id !== dayId);
+  recentlyAddedDayIds.delete(dayId);
+  if(data.desktop){
+    if(data.desktop.expanded) delete data.desktop.expanded[dayId];
+    if(Array.isArray(data.desktop.columns)) data.desktop.columns = data.desktop.columns.map(c => c.filter(id => id !== dayId));
+  }
+  save(); render(); renderTrash(); renderCompleted();
+}
+
+function reorderDaysFromDOM(){
+  const orderedIds = Array.from(document.querySelectorAll('#days > .day')).map(el => el.dataset.dayId);
+  const untouched = data.days.filter(d => !orderedIds.includes(d.id));
+  const reordered = orderedIds.map(id => data.days.find(d => d.id === id)).filter(Boolean);
+  data.days = reordered.concat(untouched);
+  save();
+}
+
+function renderTask(task, draggable, sectionColor, isDatesSection, isListsSection, previousTask){
+  const hasSubtasks = (task.subtasks || []).length > 0;
+  const li = document.createElement('li');
+  li.className = 'task' + (task.done ? ' done' : '') + (hasSubtasks ? ' has-subtasks' : '') + (task.priority ? ' priority-rock' : '');
+  li.dataset.taskId = task.id;
+
+  const rowWrap = document.createElement('div');
+  rowWrap.className = 'row-wrap';
+
+  const deleteBg = document.createElement('div');
+  deleteBg.className = 'row-delete-bg';
+  deleteBg.textContent = 'Delete';
+  rowWrap.appendChild(deleteBg);
+
+  let subtaskBg = null;
+  if(draggable && previousTask){
+    subtaskBg = document.createElement('div');
+    subtaskBg.className = 'row-subtask-bg';
+    subtaskBg.textContent = 'Make Subtask';
+    rowWrap.appendChild(subtaskBg);
+  }
+
+  const row = document.createElement('div');
+  row.className = 'task-row';
+
+  if(isDatesSection){
+    const wrap = document.createElement('span');
+    wrap.className = 'date-badge-wrap';
+
+    const dateBadge = document.createElement('span');
+    dateBadge.className = 'date-badge' + (task.date ? '' : ' empty');
+    const badgeColor = sectionColor || 'var(--accent)';
+    if(task.date){
+      dateBadge.style.borderColor = badgeColor;
+      dateBadge.style.color = badgeColor;
+    }
+    dateBadge.textContent = task.date ? formatDateBadge(task.date) : '+ DATE';
+    wrap.appendChild(dateBadge);
+
+    const dateInput = document.createElement('input');
+    dateInput.type = 'date';
+    dateInput.className = 'date-input-overlay';
+    dateInput.value = task.date || '';
+    let dateOpenedAt = 0;
+    dateInput.addEventListener('focus', ()=>{ dateOpenedAt = Date.now(); });
+    dateInput.addEventListener('change', ()=>{
+      // Some mobile browsers fire a spurious 'change' with today's date the instant
+      // an empty date field opens, before the person has actually picked anything.
+      // A genuine selection takes a moment of real interaction, so ignore anything
+      // that fires implausibly fast right after the field opened.
+      const elapsed = Date.now() - dateOpenedAt;
+      if(elapsed < 250){
+        dateInput.value = task.date || '';
+        return;
+      }
+      task.date = dateInput.value || null;
+      save(); render();
+    });
+    dateInput.addEventListener('click', e=> e.stopPropagation());
+    wrap.appendChild(dateInput);
+
+    row.appendChild(wrap);
+  }
+
+  if(!isDatesSection){
+    if(hasSubtasks){
+      const toggleWrap = document.createElement('span');
+      toggleWrap.className = 'task-collapse-hit';
+      const toggle = document.createElement('button');
+      toggle.className = 'task-collapse-arrow' + (task.collapsed ? ' is-collapsed' : '');
+      toggle.textContent = '▶';
+      toggle.title = 'Expand/collapse subtasks';
+      toggleWrap.appendChild(toggle);
+      toggleWrap.addEventListener('click', e=>{
+        e.stopPropagation();
+        task.collapsed = !task.collapsed;
+        save(); render();
+      });
+      row.appendChild(toggleWrap);
+    } else if(isListsSection){
+      const cb = document.createElement('span');
+      cb.className = 'checkbox';
+      const fillColor = sectionColor || 'var(--accent)';
+      cb.style.background = fillColor;
+      cb.style.borderColor = fillColor;
+      row.appendChild(cb);
+    } else {
+      const cbWrap = document.createElement('span');
+      cbWrap.className = 'checkbox-hit';
+      const cb = document.createElement('span');
+      cb.className = 'checkbox';
+      cbWrap.appendChild(cb);
+      cbWrap.addEventListener('click', ()=>{ task.done = !task.done; save(); render(); renderCompleted(); });
+      row.appendChild(cbWrap);
+    }
+  }
+
+  const text = document.createElement('span');
+  text.className = 'task-text';
+  text.textContent = task.text;
+  row.appendChild(text);
+
+  if(task.recurring){
+    const mark = document.createElement('span');
+    mark.className = 'recurring-mark';
+    mark.textContent = '↻';
+    row.appendChild(mark);
+  }
+
+  const hasNoteContent = !!(task.notes && task.notes.trim()) || !!(task.checklist && task.checklist.length);
+  if(hasNoteContent){
+    const dot = document.createElement('span');
+    dot.className = 'note-dot';
+    row.appendChild(dot);
+  }
+
+  if(draggable){
+    const addSub = document.createElement('button');
+    addSub.className = 'icon-btn add-sub-btn';
+    addSub.textContent = '+';
+    addSub.title = 'Add subtask';
+    addSub.addEventListener('click', e=>{ e.stopPropagation(); startInlineAdd(subUl, task.id, null); });
+    row.appendChild(addSub);
+    row.appendChild(makeRockRadio(task));
+  }
+
+  const handle = document.createElement('span');
+  handle.className = 'drag-handle';
+  handle.textContent = draggable ? '≡' : '';
+  row.appendChild(handle);
+
+  rowWrap.appendChild(row);
+  li.appendChild(rowWrap);
+  attachSwipeToDelete(rowWrap, row, deleteBg, ()=>{ deleteTaskToTrash(task.id); save(); render(); renderTrash(); }, {
+    onLongPress: ()=>{ task.priority = !task.priority; save(); render(); },
+    onTap: ()=> openDetail(task),
+    onSwipeRight: previousTask ? (()=> convertToSubtaskOfPrevious(task.id, previousTask.id)) : null,
+    subtaskBg: subtaskBg
+  });
+
+  const subUl = document.createElement('ul');
+  subUl.className = 'subtask-list' + (task.collapsed ? ' collapsed' : '');
+  subUl.dataset.parentId = task.id;
+  (task.subtasks||[]).filter(st => !st.done).forEach(st => subUl.appendChild(renderSubtask(st, sectionColor)));
+  li.appendChild(subUl);
+  if(draggable) initSortable(subUl);
+
+  return li;
+}
+
+function makeRockRadio(item){
+  const btn = document.createElement('button');
+  btn.className = 'rock-radio-hit' + (item.rock ? ' on' : '');
+  btn.title = item.rock ? 'Remove from Rocks' : 'Make this a Rock';
+  btn.setAttribute('aria-pressed', item.rock ? 'true' : 'false');
+  const dot = document.createElement('span');
+  dot.className = 'rock-radio';
+  btn.appendChild(dot);
+  btn.addEventListener('click', e=>{ e.stopPropagation(); toggleRock(item.id); });
+  return btn;
+}
+
+function renderSubtask(sub, sectionColor){
+  const li = document.createElement('li');
+  li.className = 'task subtask' + (sub.done ? ' done' : '') + (sub.priority ? ' priority-rock' : '');
+  li.dataset.taskId = sub.id;
+
+  const rowWrap = document.createElement('div');
+  rowWrap.className = 'row-wrap';
+
+  const deleteBg = document.createElement('div');
+  deleteBg.className = 'row-delete-bg';
+  deleteBg.textContent = 'Delete';
+  rowWrap.appendChild(deleteBg);
+
+  const row = document.createElement('div');
+  row.className = 'task-row';
+
+  const cbWrap = document.createElement('span');
+  cbWrap.className = 'checkbox-hit';
+  const cb = document.createElement('span');
+  cb.className = 'checkbox';
+  cbWrap.appendChild(cb);
+  cbWrap.addEventListener('click', ()=>{ sub.done = !sub.done; save(); render(); renderCompleted(); });
+  row.appendChild(cbWrap);
+
+  const text = document.createElement('span');
+  text.className = 'task-text';
+  text.textContent = sub.text;
+  row.appendChild(text);
+
+  const spacer = document.createElement('span');
+  spacer.style.cssText = 'flex:1;';
+  row.appendChild(spacer);
+
+  if(sub.recurring){
+    const mark = document.createElement('span');
+    mark.className = 'recurring-mark';
+    mark.textContent = '↻';
+    row.appendChild(mark);
+  }
+
+  const hasNoteContent = !!(sub.notes && sub.notes.trim()) || !!(sub.checklist && sub.checklist.length);
+  if(hasNoteContent){
+    const dot = document.createElement('span');
+    dot.className = 'note-dot';
+    row.appendChild(dot);
+  }
+
+  row.appendChild(makeRockRadio(sub));
+
+  const handle = document.createElement('span');
+  handle.className = 'drag-handle';
+  handle.textContent = '≡';
+  row.appendChild(handle);
+
+  rowWrap.appendChild(row);
+  li.appendChild(rowWrap);
+  attachSwipeToDelete(rowWrap, row, deleteBg, ()=>{ deleteTaskToTrash(sub.id); save(); render(); renderTrash(); }, {
+    onLongPress: ()=>{ sub.priority = !sub.priority; save(); render(); },
+    onTap: ()=> openDetail(sub),
+    textEl: text
+  });
+  return li;
+}
+
+function attachSwipeToDelete(rowWrap, row, deleteBg, onDelete, options){
+  options = options || {};
+  const onLongPress = options.onLongPress;
+  const onTap = options.onTap;
+  const textEl = options.textEl;
+  const onSwipeRight = options.onSwipeRight;
+  const subtaskBg = options.subtaskBg;
+  const maxSwipe = 90;
+  const LONG_PRESS_MS = 500;
+  let startX = 0, startY = 0, currentX = 0, dragging = false, active = false;
+  let longPressTimer = null, longPressFired = false;
+
+  function clearLongPress(){ if(longPressTimer){ clearTimeout(longPressTimer); longPressTimer = null; } }
+
+  function onDown(e){
+    if(e.target.closest('.drag-handle')) return;
+    if(e.target.closest('.checkbox-hit')) return;
+    if(e.target.closest('.icon-btn')) return;
+    if(e.target.closest('.rock-radio-hit')) return;
+    if(e.target.closest('.note-icon')) return;
+    if(e.target.closest('.date-badge-wrap')) return;
+    if(e.target.closest('.task-collapse-hit')) return;
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    startX = e.clientX; startY = e.clientY; currentX = 0; dragging = false; active = true; longPressFired = false;
+    row.style.transition = 'none';
+    if(onLongPress){
+      longPressTimer = setTimeout(()=>{
+        longPressFired = true;
+        active = false;
+        row.style.transform = 'translateX(0)';
+        deleteBg.style.opacity = '0';
+        if(subtaskBg) subtaskBg.style.opacity = '0';
+        if(textEl && document.activeElement === textEl) textEl.blur();
+        if(navigator.vibrate) navigator.vibrate(12);
+        onLongPress();
+      }, LONG_PRESS_MS);
+    }
+  }
+  function onMove(e){
+    if(!active) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if(!dragging){
+      if(Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)){ dragging = true; clearLongPress(); }
+      else if(Math.abs(dy) > 8){ active = false; clearLongPress(); return; }
+    }
+    if(dragging){
+      e.preventDefault();
+      if(onSwipeRight){
+        currentX = Math.min(maxSwipe * 1.4, Math.max(dx, -maxSwipe * 1.4));
+      } else {
+        currentX = Math.min(0, Math.max(dx, -maxSwipe * 1.4));
+      }
+      row.style.transform = 'translateX(' + currentX + 'px)';
+      deleteBg.style.opacity = String(currentX < 0 ? Math.min(1, Math.abs(currentX) / maxSwipe) : 0);
+      if(subtaskBg) subtaskBg.style.opacity = String(currentX > 0 ? Math.min(1, currentX / maxSwipe) : 0);
+    }
+  }
+  function onUp(){
+    clearLongPress();
+    if(!active){ return; }
+    active = false;
+    if(longPressFired){ dragging = false; return; }
+    row.style.transition = 'transform 0.18s ease';
+    if(dragging && currentX < -maxSwipe){
+      row.style.transform = 'translateX(-100%)';
+      setTimeout(onDelete, 160);
+    } else if(dragging && onSwipeRight && currentX > maxSwipe){
+      row.style.transform = 'translateX(100%)';
+      setTimeout(onSwipeRight, 160);
+    } else {
+      row.style.transform = 'translateX(0)';
+      deleteBg.style.opacity = '0';
+      if(subtaskBg) subtaskBg.style.opacity = '0';
+      if(!dragging && onTap) onTap();
+    }
+    dragging = false;
+  }
+  row.addEventListener('pointerdown', onDown);
+  row.addEventListener('pointermove', onMove);
+  row.addEventListener('pointerup', onUp);
+  row.addEventListener('pointercancel', ()=>{ clearLongPress(); active = false; dragging = false; });
+}
+
+// Capitalize the first letter of every word ("Pickup the dog" -> "Pickup The Dog").
+// Letters you typed capitalized stay as they are (TV, iPhone), so nothing gets lowercased.
+function titleCaseWords(str){
+  return str.replace(/(^|\s)(\S)/g, (m, sp, ch) => sp + ch.toUpperCase());
+}
+
+function startInlineAdd(ul, parentTaskId, dayId){
+  const existing = ul.querySelector(':scope > li.inline-add');
+  if(existing){ existing.querySelector('input').focus(); return; }
+
+  const li = document.createElement('li');
+  li.className = 'task inline-add';
+  const row = document.createElement('div');
+  row.className = 'task-row';
+  const input = document.createElement('input');
+  const addDay = dayId ? data.days.find(d => d.id === dayId) : null;
+  const addKey = addDay ? (addDay.label || '').trim().toUpperCase() : '';
+  input.placeholder = parentTaskId ? 'New subtask' : (addKey === 'DATES' ? 'New date' : addKey === 'LISTS' ? 'New list' : 'New task');
+  input.style.cssText = 'flex:1;background:none;border:none;color:var(--text);font-size:13.5px;outline:none;';
+  preventIOSZoom(input);
+  input.autocapitalize = 'words';
+  input.addEventListener('input', ()=>{
+    const fixed = titleCaseWords(input.value);
+    if(fixed !== input.value){
+      const pos = input.selectionStart;
+      input.value = fixed;
+      try{ input.setSelectionRange(pos, pos); }catch(e){}
+    }
+  });
+  row.appendChild(input);
+  li.appendChild(row);
+  ul.appendChild(li);
+  input.focus();
+
+  let committed = false;
+  function finalize(reopen){
+    if(committed) return;
+    committed = true;
+    const val = titleCaseWords(input.value.trim());
+    li.remove();
+    if(val){
+      const newTask = { id: uid(), text: val, done: false, subtasks: [] };
+      if(parentTaskId){
+        const parent = findTaskById(parentTaskId);
+        if(parent){ parent.subtasks = parent.subtasks || []; parent.subtasks.push(newTask); }
+      } else {
+        const day = data.days.find(d => d.id === dayId);
+        if(day) day.tasks.push(newTask);
+        if(day && isNewDay(day)) recentlyAddedDayIds.delete(day.id);
+      }
+      save();
+      render();
+      if(reopen){
+        const newUl = parentTaskId
+          ? document.querySelector('ul.subtask-list[data-parent-id="' + parentTaskId + '"]')
+          : document.querySelector('.day[data-day-id="' + dayId + '"] > .task-list');
+        if(newUl) startInlineAdd(newUl, parentTaskId, dayId);
+      }
+    } else if(!parentTaskId){
+      dropEmptyNewCard(dayId);
+    }
+  }
+  input.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ finalize(true); }
+    if(e.key==='Escape'){ committed = true; li.remove(); if(!parentTaskId) dropEmptyNewCard(dayId); }
+  });
+  input.addEventListener('blur', ()=> finalize(false));
+}
+
+// Tasks and subtasks share one drag group so a subtask can be pulled out of its
+// parent and dropped among top-level tasks (promoting it to a task). Dropping
+// the other way — a top-level task into a subtask list — stays blocked, so a
+// task never gets accidentally demoted just by landing near a task that has
+// subtasks (see the day-card layout notes above for why that used to happen).
+const TASK_SUBTASK_GROUP = {
+  name: 'tasks-and-subtasks',
+  pull: true,
+  put: function(to, from){
+    const toIsSubtaskList = to.el.classList.contains('subtask-list');
+    if(!toIsSubtaskList) return true;
+    const fromIsSubtaskList = from.el.classList.contains('subtask-list');
+    if(fromIsSubtaskList) return true;
+    // A task can be dropped anywhere inside the open subtask list of a task that already has subtasks
+    // (including above the first one). Empty subtask areas stay closed so tasks don't turn into subtasks by accident.
+    return to.el.children.length > 0;
+  }
+};
+
+function hapticTick(ms){
+  if(navigator.vibrate) navigator.vibrate(ms);
+}
+
+function initSortable(ul){
+  const isSubtaskList = ul.classList.contains('subtask-list');
+  new Sortable(ul, {
+    group: TASK_SUBTASK_GROUP,
+    animation: 150,
+    handle: '.drag-handle',
+    fallbackOnBody: true,
+    swapThreshold: 0.65,
+    ghostClass: 'sortable-ghost',
+    chosenClass: 'sortable-chosen',
+    dragClass: 'sortable-drag',
+    onStart: function(){ hapticTick(15); document.body.classList.add('task-dragging'); },
+    onChange: function(){ hapticTick(8); },
+    onEnd: function(){ document.body.classList.remove('task-dragging'); rebuildFromDOM(); },
+    onAdd: function(evt){
+      // A task just landed in a different day's list. Expand that day's card
+      // (even if it was collapsed) so the person can see where it landed.
+      if(!isSubtaskList){
+        const dayEl = evt.to.closest('.day');
+        if(dayEl){
+          const day = data.days.find(d => d.id === dayEl.dataset.dayId);
+          if(day) setCardOpen(day, true);
+        }
+      }
+      rebuildFromDOM();
+    }
+  });
+}
+
+function rebuildFromDOM(){
+  const dayEls = document.querySelectorAll('.day');
+  const newDays = [];
+  const seenDayIds = new Set();
+  dayEls.forEach(dayEl=>{
+    const dayId = dayEl.dataset.dayId;
+    seenDayIds.add(dayId);
+    const oldDay = data.days.find(d => d.id === dayId);
+    const label = oldDay ? oldDay.label : 'Day';
+    const taskListEl = dayEl.querySelector(':scope > ul.task-list');
+    const tasks = [];
+    taskListEl.querySelectorAll(':scope > li.task').forEach(li=>{
+      const taskId = li.dataset.taskId;
+      const oldTask = findTaskById(taskId) || findSubtaskAnywhere(taskId);
+      const text = oldTask ? oldTask.text : (li.querySelector('.task-text')?.textContent || '');
+      const done = li.classList.contains('done');
+      const subUl = li.querySelector(':scope > ul.subtask-list');
+      const subtasks = [];
+      if(subUl){
+        subUl.querySelectorAll(':scope > li.task').forEach(sli=>{
+          const sid = sli.dataset.taskId;
+          const oldSub = findTaskById(sid) || findSubtaskAnywhere(sid);
+          subtasks.push({
+            id: sid,
+            text: oldSub ? oldSub.text : (sli.querySelector('.task-text')?.textContent || ''),
+            done: sli.classList.contains('done'),
+            priority: !!(oldSub && oldSub.priority),
+            recurring: !!(oldSub && oldSub.recurring),
+            notes: oldSub ? oldSub.notes : undefined,
+            checklist: oldSub ? oldSub.checklist : undefined,
+            subtasks: []
+          });
+          // A task that had its own subtasks can't nest a third level: its subtasks follow it as siblings.
+          sli.querySelectorAll(':scope > ul.subtask-list > li.task').forEach(nli=>{
+            const nid = nli.dataset.taskId;
+            const oldNested = findTaskById(nid) || findSubtaskAnywhere(nid);
+            subtasks.push({
+              id: nid,
+              text: oldNested ? oldNested.text : (nli.querySelector('.task-text')?.textContent || ''),
+              done: nli.classList.contains('done'),
+              priority: !!(oldNested && oldNested.priority),
+              recurring: !!(oldNested && oldNested.recurring),
+              notes: oldNested ? oldNested.notes : undefined,
+              checklist: oldNested ? oldNested.checklist : undefined,
+              subtasks: []
+            });
+          });
+          // Its completed subtasks (hidden from view) stay with it too.
+          if(oldSub && oldSub.subtasks){
+            oldSub.subtasks.filter(x => x.done && !subtasks.some(y => y.id === x.id)).forEach(x => subtasks.push(x));
+          }
+        });
+      }
+      // Completed subtasks aren't in the DOM (they're hidden); keep them attached to their parent.
+      const oldCompletedSubs = (oldTask && oldTask.subtasks) ? oldTask.subtasks.filter(s => s.done) : [];
+      tasks.push({
+        id: taskId, text, done, subtasks: subtasks.concat(oldCompletedSubs),
+        collapsed: !!(oldTask && oldTask.collapsed), date: oldTask ? oldTask.date : undefined,
+        recurring: !!(oldTask && oldTask.recurring), priority: !!(oldTask && oldTask.priority),
+        notes: oldTask ? oldTask.notes : undefined, checklist: oldTask ? oldTask.checklist : undefined,
+        rock: (oldTask && oldTask.rock) ? true : undefined, rockOrigin: oldTask ? oldTask.rockOrigin : undefined
+      });
+    });
+    // Anything dropped into ROCKS becomes a rock; anything dragged out stops being one.
+    const isRocksList = (label || '').trim().toUpperCase() === 'ROCKS';
+    tasks.forEach(t=>{
+      if(isRocksList){ if(!t.rock){ t.rock = true; t.rockOrigin = null; } }
+      else { delete t.rock; delete t.rockOrigin; }
+    });
+    // The completed section isn't part of the sortable DOM tree; keep those tasks as they were.
+    const completedTasks = oldDay ? oldDay.tasks.filter(t => t.done) : [];
+    newDays.push({
+      id: dayId,
+      label,
+      tasks: tasks.concat(completedTasks),
+      color: oldDay ? oldDay.color : undefined,
+      showCompleted: oldDay ? oldDay.showCompleted : false,
+      cardExpanded: oldDay ? oldDay.cardExpanded : undefined
+    });
+  });
+  // Sections that are currently hidden (e.g. collapsed weekdays, empty sections)
+  // never had a DOM element to read from — keep them exactly as they were rather
+  // than treating their absence from the DOM as "deleted."
+  data.days.forEach(oldDay=>{
+    if(!seenDayIds.has(oldDay.id)) newDays.push(oldDay);
+  });
+  // The on-screen order differs between phone and desktop layouts, so keep the stored order as it was.
+  const oldOrder = data.days.map(d => d.id);
+  newDays.sort((a, b)=> oldOrder.indexOf(a.id) - oldOrder.indexOf(b.id));
+  data.days = newDays;
+  save();
+  render();
+}
+
+document.getElementById('resetAppBtn').addEventListener('click', async ()=>{
+  const first = await askChoice('Reset the app?',
+    'This permanently deletes every task, section, and setting' + (cloudActive() ? ', on this device and in your synced account' : ' on this device') + ', and starts fresh. This cannot be undone.',
+    [{ label: 'Cancel', value: 'no', primary: true }, { label: 'Continue to reset', value: 'yes' }]);
+  if(first !== 'yes') return;
+  const second = await askChoice('Are you absolutely sure?', 'Everything will be erased. Last chance to back out.',
+    [{ label: 'No, keep my data', value: 'no', primary: true }, { label: 'Yes, erase everything', value: 'yes' }]);
+  if(second !== 'yes') return;
+  takeSnapshot('before reset', true);
+  recentlyAddedDayIds.clear();
+  data = defaultData();
+  allowEmptyPush = true;
+  save();
+  document.getElementById('appTitle').textContent = data.appTitle || todaysDateTitle();
+  render();
+  renderTrash();
+  renderCompleted();
+  document.getElementById('dataPanel').classList.remove('open');
+});
+
+document.getElementById('themesBtn').addEventListener('click', ()=>{
+  document.getElementById('themePicker').classList.toggle('hidden');
+  document.querySelectorAll('.theme-option').forEach(btn=>{
+    btn.classList.toggle('selected', btn.dataset.color === currentBeachColor());
+  });
+});
+document.querySelectorAll('.theme-option').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    data.beachColor = btn.dataset.color;
+    applyTheme(data.beachColor);
+    save();
+    render();
+    document.getElementById('themePicker').classList.add('hidden');
+  });
+});
+
+function ensureTasksSection(){
+  let section = data.days.find(d => (d.label || '').trim().toUpperCase() === 'TASKS');
+  if(!section){
+    section = { id: uid(), label: 'TASKS', tasks: [] };
+    const datesIdx = data.days.findIndex(d => (d.label || '').trim().toUpperCase() === 'DATES');
+    if(datesIdx > -1){ data.days.splice(datesIdx, 0, section); }
+    else { data.days.push(section); }
+  }
+  return section;
+}
+
+function isNewDay(day){ return !!day && (day.label || '').trim().toUpperCase() === 'NEW'; }
+// The NEW card is created the first time you add a task with the + button, and hides again when it is empty.
+function ensureNewSection(){
+  let section = data.days.find(isNewDay);
+  if(!section){
+    section = { id: uid(), label: 'NEW', tasks: [] };
+    const rocksIdx = data.days.findIndex(isRocksDay);
+    data.days.splice(rocksIdx > -1 ? rocksIdx + 1 : 0, 0, section);
+  }
+  return section;
+}
+function dropEmptyNewCard(dayId){
+  const day = data.days.find(d => d.id === dayId);
+  if(day && isNewDay(day) && !(day.tasks || []).some(t => !t.done || (t.subtasks && t.subtasks.length))){
+    recentlyAddedDayIds.delete(dayId);
+    render();
+  }
+}
+
+function isRocksDay(day){ return !!day && (day.label || '').trim().toUpperCase() === 'ROCKS'; }
+
+function ensureRocksSection(){
+  let section = data.days.find(isRocksDay);
+  if(!section){
+    section = { id: uid(), label: 'ROCKS', tasks: [], cardExpanded: true };
+    data.days.unshift(section);
+  }
+  return section;
+}
+
+// Tap a task's radio button: move it (or a subtask) into the ROCKS card, remembering
+// where it came from. Tap again: send it back to exactly that spot.
+function toggleRock(id){
+  const rocks = ensureRocksSection();
+  const clamp = (i, len)=> Math.max(0, Math.min(typeof i === 'number' ? i : len, len));
+  for(const day of data.days){
+    const idx = day.tasks.findIndex(t => t.id === id);
+    if(idx > -1){
+      const task = day.tasks[idx];
+      if(day === rocks){
+        day.tasks.splice(idx, 1);
+        const o = task.rockOrigin;
+        delete task.rock; delete task.rockOrigin;
+        const parent = (o && o.parentId) ? findTaskById(o.parentId) : null;
+        const target = (o && data.days.find(d => d.id === o.dayId && d !== rocks)) || ensureTasksSection();
+        if(parent && parent !== task){
+          parent.subtasks = parent.subtasks || [];
+          const own = task.subtasks || [];
+          task.subtasks = [];
+          parent.subtasks.splice(clamp(o.index, parent.subtasks.length), 0, task, ...own);
+          parent.collapsed = false;
+        } else {
+          target.tasks.splice(clamp(o && o.index, target.tasks.length), 0, task);
+        }
+      } else {
+        day.tasks.splice(idx, 1);
+        task.rock = true;
+        task.rockOrigin = { dayId: day.id, parentId: null, index: idx };
+        rocks.tasks.push(task);
+        rocks.cardExpanded = true;
+      }
+      save(); render(); return;
+    }
+    for(const parent of day.tasks){
+      const sIdx = (parent.subtasks || []).findIndex(s => s.id === id);
+      if(sIdx > -1){
+        const [sub] = parent.subtasks.splice(sIdx, 1);
+        sub.rock = true;
+        sub.rockOrigin = { dayId: day.id, parentId: parent.id, index: sIdx };
+        sub.subtasks = sub.subtasks || [];
+        rocks.tasks.push(sub);
+        rocks.cardExpanded = true;
+        save(); render(); return;
+      }
+    }
+  }
+}
+
+document.getElementById('fabAdd').addEventListener('click', ()=>{
+  const section = ensureNewSection();
+  recentlyAddedDayIds.add(section.id);
+  save();
+  render();
+  const dayEl = document.querySelector('.day[data-day-id="' + section.id + '"]');
+  const ul = dayEl ? dayEl.querySelector(':scope > .task-list') : null;
+  if(ul) startInlineAdd(ul, null, section.id);
+  if(dayEl) dayEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+document.getElementById('trashBtn').addEventListener('click', ()=>{
+  renderTrash();
+  document.getElementById('trashPanel').classList.add('open');
+});
+document.getElementById('trashCloseBtn').addEventListener('click', ()=>{
+  document.getElementById('trashPanel').classList.remove('open');
+});
+document.getElementById('trashEmptyBtn').addEventListener('click', emptyTrash);
+
+document.getElementById('completedBtn').addEventListener('click', ()=>{
+  renderCompleted();
+  document.getElementById('completedPanel').classList.add('open');
+});
+document.getElementById('completedClearBtn').addEventListener('click', async ()=>{
+  const entries = getCompletedEntries();
+  if(!entries.length) return;
+  const c = await askChoice('Clear completed tasks?',
+    entries.length + ' completed task' + (entries.length === 1 ? '' : 's') + ' will move to the Deleted list (trash icon), where you can restore them or empty it for good.',
+    [{ label: 'Clear ' + entries.length, value: 'yes', primary: true }, { label: 'Cancel', value: 'no' }]);
+  if(c !== 'yes') return;
+  entries.forEach(e => deleteTaskToTrash(e.ref.id));
+  save(); render(); renderTrash(); renderCompleted();
+});
+document.getElementById('completedCloseBtn').addEventListener('click', ()=>{
+  document.getElementById('completedPanel').classList.remove('open');
+});
+
+document.getElementById('searchBtn').addEventListener('click', ()=>{
+  document.getElementById('searchPanel').classList.add('open');
+  renderSearchResults();
+  setTimeout(()=>{ document.getElementById('searchInput').focus(); }, 50);
+});
+document.getElementById('searchCloseBtn').addEventListener('click', ()=>{
+  document.getElementById('searchPanel').classList.remove('open');
+});
+document.getElementById('searchInput').addEventListener('input', renderSearchResults);
+
+document.getElementById('topicBtn').addEventListener('click', addTopic);
+document.getElementById('addTopicInline').addEventListener('click', addTopic);
+
+// ================= Safety copies =================
+const SNAP_KEY = STORAGE_KEY + '-snaps';
+function countTasks(d){
+  let n = 0;
+  ((d && d.days) || []).forEach(day => (day.tasks || []).forEach(t => { n += 1 + ((t.subtasks || []).length); }));
+  return n;
+}
+function readSnaps(){ try{ return JSON.parse(localStorage.getItem(SNAP_KEY) || '[]'); }catch(e){ return []; } }
+function takeSnapshot(reason, force){
+  try{
+    if(typeof data === 'undefined' || !data || countTasks(data) === 0) return;
+    const snaps = readSnaps();
+    const last = snaps[0];
+    const now = Date.now();
+    const n = countTasks(data);
+    if(!force && last && (now - last.t) < 30*60*1000 && n >= last.n * 0.5) return;
+    snaps.unshift({ t: now, n: n, why: reason || 'auto', data: data });
+    while(snaps.length > 6) snaps.pop();
+    localStorage.setItem(SNAP_KEY, JSON.stringify(snaps));
+  }catch(e){ console.error('snapshot failed', e); }
+}
+function whenText(t){ try{ return new Date(t).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); }catch(e){ return ''; } }
+
+async function openRestoreList(){
+  const items = readSnaps().map(sn => ({ label: whenText(sn.t) + ' — ' + sn.n + ' tasks', sub: 'Saved on this device (' + sn.why + ')', data: sn.data }));
+  if(cloudActive()){
+    try{
+      const r = await cloud.client.from('topics_data_history').select('data,saved_at').eq('user_id', cloud.user.id).order('saved_at', { ascending: false }).limit(15);
+      if(!r.error && r.data) r.data.forEach(h => items.push({ label: whenText(h.saved_at) + ' — ' + countTasks(h.data) + ' tasks', sub: 'From your account history', data: h.data }));
+    }catch(e){}
+  }
+  if(!items.length){ await askChoice('Nothing to restore yet', 'No earlier copies were found yet. Copies are saved automatically while you use the app.', [{ label: 'OK', value: 'ok', primary: true }]); return; }
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  const card = document.createElement('div');
+  card.className = 'overlay-card';
+  card.innerHTML = '<h3>Pick a version to restore</h3><p>This replaces what is in the app right now (a safety copy of the current version is kept first).</p>';
+  const list = document.createElement('div');
+  list.className = 'snap-list';
+  items.forEach(it=>{
+    const b = document.createElement('button');
+    b.className = 'overlay-btn snap-btn';
+    b.innerHTML = '<span></span><small></small>';
+    b.firstChild.textContent = it.label;
+    b.lastChild.textContent = it.sub;
+    b.addEventListener('click', ()=>{
+      takeSnapshot('before restore', true);
+      adoptData(JSON.parse(JSON.stringify(it.data)));
+      allowEmptyPush = true;
+      save();
+      ov.remove();
+      document.getElementById('dataPanel').classList.remove('open');
+    });
+    list.appendChild(b);
+  });
+  card.appendChild(list);
+  const cancel = document.createElement('button');
+  cancel.className = 'overlay-btn';
+  cancel.textContent = 'Cancel';
+  cancel.addEventListener('click', ()=> ov.remove());
+  card.appendChild(cancel);
+  ov.appendChild(card);
+  document.body.appendChild(ov);
+}
+
+// ================= Backup (export / import) =================
+function setBackupMsg(text){ const el = document.getElementById('backupMsg'); if(el) el.textContent = text || ''; }
+
+function exportBackup(){
+  const payload = { app: 'task-manager-cards', format: 1, exportedAt: new Date().toISOString(), data: data };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'topics-backup-' + todayDateString() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=> URL.revokeObjectURL(url), 2000);
+  setBackupMsg('Backup downloaded.');
+}
+
+async function importBackupFile(file){
+  if(!file) return;
+  let parsed;
+  try{ parsed = JSON.parse(await file.text()); }
+  catch(e){ setBackupMsg('That file could not be read as a backup.'); return; }
+  const incoming = (parsed && parsed.data && Array.isArray(parsed.data.days)) ? parsed.data
+                 : (parsed && Array.isArray(parsed.days)) ? parsed : null;
+  if(!incoming || !incoming.days.every(d => d && Array.isArray(d.tasks))){
+    setBackupMsg('That file does not look like a backup from this app.');
+    return;
+  }
+  const when = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString() : 'an unknown date';
+  const choice = await askChoice('Restore this backup?',
+    'This replaces everything currently in the app with the backup from ' + when + '. Export first if you want to keep what is here now.',
+    [{ label: 'Replace with backup', value: 'yes', primary: true }, { label: 'Cancel', value: 'no' }]);
+  if(choice !== 'yes') return;
+  takeSnapshot('before import', true);
+  adoptData(incoming);
+  allowEmptyPush = true;
+  save();
+  setBackupMsg('Backup restored.');
+}
+
+function askChoice(title, message, options){
+  return new Promise(resolve=>{
+    const ov = document.createElement('div');
+    ov.className = 'overlay';
+    const card = document.createElement('div');
+    card.className = 'overlay-card';
+    const h = document.createElement('h3'); h.textContent = title; card.appendChild(h);
+    const p = document.createElement('p'); p.textContent = message; card.appendChild(p);
+    const btns = document.createElement('div'); btns.className = 'overlay-btns';
+    options.forEach(o=>{
+      const b = document.createElement('button');
+      b.className = 'overlay-btn' + (o.primary ? ' primary' : '');
+      b.textContent = o.label;
+      b.addEventListener('click', ()=>{ ov.remove(); resolve(o.value); });
+      btns.appendChild(b);
+    });
+    card.appendChild(btns);
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+  });
+}
+
+// ================= Cloud sync (Supabase) =================
+const CLOUD_ENABLED = !hasClaudeStorage && /^https:\/\//.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/PASTE_/.test(SUPABASE_ANON_KEY);
+const CLOUD_VER_KEY = STORAGE_KEY + '-cloudver';
+const CLOUD_DIRTY_KEY = STORAGE_KEY + '-dirty';
+const CLOUD_SKIP_KEY = STORAGE_KEY + '-skipcloud';
+const cloud = { client: null, user: null, version: 0, pushTimer: null, pushing: false, status: 'off', msg: '' };
+try{ cloud.version = parseInt(localStorage.getItem(CLOUD_VER_KEY) || '0', 10) || 0; }catch(e){}
+
+function cloudActive(){ return CLOUD_ENABLED && !!cloud.client && !!cloud.user; }
+function isDirty(){ try{ return localStorage.getItem(CLOUD_DIRTY_KEY) === '1'; }catch(e){ return false; } }
+function setDirty(v){ try{ if(v) localStorage.setItem(CLOUD_DIRTY_KEY, '1'); else localStorage.removeItem(CLOUD_DIRTY_KEY); }catch(e){} }
+
+function setSyncStatus(status, msg){
+  cloud.status = status;
+  cloud.msg = msg || '';
+  const dot = document.getElementById('syncDot');
+  if(dot){
+    dot.className = 'sync-dot' + (status === 'ok' || status === 'pending' || status === 'error' ? ' ' + status : ' hidden');
+  }
+  updateAccountSection();
+}
+
+function updateAccountSection(){
+  const section = document.getElementById('accountSection');
+  if(!section) return;
+  if(!CLOUD_ENABLED){ section.classList.add('hidden'); return; }
+  section.classList.remove('hidden');
+  const text = document.getElementById('accountText');
+  const btns = document.getElementById('accountButtons');
+  btns.innerHTML = '';
+  function addBtn(label, fn, danger){
+    const b = document.createElement('button');
+    b.className = 'data-action' + (danger ? ' danger' : '');
+    b.textContent = label;
+    b.addEventListener('click', fn);
+    btns.appendChild(b);
+  }
+  let skipped = false;
+  try{ skipped = localStorage.getItem(CLOUD_SKIP_KEY) === '1'; }catch(e){}
+  if(cloud.user){
+    const label = { ok: 'All changes saved to your account.', pending: 'Saving…', error: 'Not synced yet. ' + cloud.msg, off: '' }[cloud.status] || '';
+    text.textContent = 'Signed in as ' + (cloud.user.email || 'your account') + '. ' + label;
+    addBtn('Sync now', ()=> syncNow());
+    addBtn('Sign out', ()=> signOutFlow(), true);
+  } else if(skipped){
+    text.textContent = 'Sync is off on this device, so your data stays in this browser only.';
+    addBtn('Sign in to sync', ()=>{ try{ localStorage.removeItem(CLOUD_SKIP_KEY); }catch(e){} initCloud(); });
+  } else {
+    text.textContent = cloud.msg || 'Not signed in.';
+    addBtn('Sign in', ()=> showAuth());
+  }
+}
+
+function loadSupabaseLib(){
+  return new Promise((resolve, reject)=>{
+    if(window.supabase && window.supabase.createClient){ resolve(); return; }
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    sc.onload = ()=> resolve();
+    sc.onerror = ()=> reject(new Error('Could not load the sync library'));
+    document.head.appendChild(sc);
+  });
+}
+
+function dataHasContent(d){
+  return !!d && ((d.days || []).some(day => (day.tasks || []).length > 0) || (d.trash || []).length > 0);
+}
+
+async function initCloud(){
+  if(!CLOUD_ENABLED) return;
+  let skipped = false;
+  try{ skipped = localStorage.getItem(CLOUD_SKIP_KEY) === '1'; }catch(e){}
+  if(skipped){ setSyncStatus('off'); return; }
+  try{ await loadSupabaseLib(); }
+  catch(e){ setSyncStatus('error', 'Could not reach the sync service. Your changes are kept on this device.'); return; }
+  if(!cloud.client){
+    cloud.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    cloud.client.auth.onAuthStateChange(event=>{
+      if(event === 'SIGNED_OUT'){ cloud.user = null; setSyncStatus('off'); }
+    });
+  }
+  let session = null;
+  try{ const r = await cloud.client.auth.getSession(); session = r && r.data && r.data.session; }catch(e){}
+  if(session && session.user){
+    cloud.user = session.user;
+    await syncAfterLogin();
+  } else {
+    setSyncStatus('off');
+    showAuth();
+  }
+}
+
+function showAuth(){
+  document.getElementById('authOverlay').classList.remove('hidden');
+  setAuthMsg('');
+}
+function hideAuth(){ document.getElementById('authOverlay').classList.add('hidden'); }
+function setAuthMsg(text, info){
+  const el = document.getElementById('authMsg');
+  el.textContent = text || '';
+  el.className = 'auth-msg' + (info ? ' info' : '');
+}
+
+async function handleAuth(mode){
+  if(!cloud.client){
+    try{ await loadSupabaseLib(); cloud.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); }
+    catch(e){ setAuthMsg('Could not reach the sync service. Check your connection.'); return; }
+  }
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if(!email || !password){ setAuthMsg('Enter your email and a password.'); return; }
+  setAuthMsg(mode === 'up' ? 'Creating account…' : 'Signing in…', true);
+  try{
+    const res = mode === 'up'
+      ? await cloud.client.auth.signUp({ email, password })
+      : await cloud.client.auth.signInWithPassword({ email, password });
+    if(res.error){ setAuthMsg(res.error.message); return; }
+    const session = res.data && res.data.session;
+    if(!session){
+      setAuthMsg('Account created. Check your email to confirm it, then tap Sign in.', true);
+      return;
+    }
+    cloud.user = session.user;
+    document.getElementById('authPassword').value = '';
+    try{ localStorage.removeItem(CLOUD_SKIP_KEY); }catch(e){}
+    await syncAfterLogin();
+  }catch(e){
+    setAuthMsg('Something went wrong: ' + (e.message || e));
+  }
+}
+
+function adoptCloudRow(row){
+  takeSnapshot('before sync', true);
+  adoptData(row.data);
+  cloud.version = row.version;
+  try{ localStorage.setItem(CLOUD_VER_KEY, String(row.version)); }catch(e){}
+  setDirty(false);
+  storageSet(STORAGE_KEY, JSON.stringify(data)).catch(()=>{});
+}
+
+async function fetchRow(){
+  const r = await cloud.client.from('topics_data').select('data,version').eq('user_id', cloud.user.id).maybeSingle();
+  if(r.error) throw r.error;
+  return r.data;
+}
+
+async function syncAfterLogin(){
+  hideAuth();
+  setSyncStatus('pending', 'Syncing…');
+  try{
+    const row = await fetchRow();
+    if(!row){
+      cloud.version = 0;
+      setDirty(true);
+      await pushNow();
+      return;
+    }
+    const dirty = isDirty();
+    if(cloud.version === row.version){
+      if(dirty) await pushNow(); else setSyncStatus('ok');
+      return;
+    }
+    const neverSynced = cloud.version === 0;
+    if(!dataHasContent(data) || (!dirty && !neverSynced)){
+      adoptCloudRow(row);
+      setSyncStatus('ok');
+      return;
+    }
+    await resolveConflict(row);
+  }catch(e){
+    setSyncStatus('error', e.message || 'Sync failed.');
+  }
+}
+
+async function resolveConflict(row){
+  // The phone is the primary copy. If the two versions differ, a computer takes the phone's data;
+  // the phone keeps its own data and replaces what is in the account.
+  if(isDesktop()){
+    adoptCloudRow(row);
+    setSyncStatus('ok');
+    return;
+  }
+  cloud.version = row.version;
+  setDirty(true);
+  await pushNow();
+}
+
+function cloudMarkDirty(){
+  if(!CLOUD_ENABLED) return;
+  setDirty(true);
+  if(!cloudActive()) return;
+  setSyncStatus('pending', 'Saving…');
+  clearTimeout(cloud.pushTimer);
+  cloud.pushTimer = setTimeout(pushNow, 1500);
+}
+
+async function pushNow(){
+  if(!cloudActive()) return;
+  clearTimeout(cloud.pushTimer);
+  if(cloud.pushing){ cloud.pushTimer = setTimeout(pushNow, 800); return; }
+  cloud.pushing = true;
+  const snapshot = JSON.stringify(data);
+  try{
+    // Never let an empty app overwrite an account that has tasks (unless you just reset or restored on purpose).
+    if(countTasks(data) === 0 && !allowEmptyPush && !sawContent){
+      const existing = await fetchRow();
+      if(existing && countTasks(existing.data) > 0){
+        cloud.pushing = false;
+        adoptCloudRow(existing);
+        setSyncStatus('ok');
+        return;
+      }
+    }
+    let newVer = 0, conflict = false;
+    if(!cloud.version){
+      const r = await cloud.client.from('topics_data').insert({ user_id: cloud.user.id, data: JSON.parse(snapshot), version: 1 });
+      if(r.error){ if(r.error.code === '23505') conflict = true; else throw r.error; }
+      else newVer = 1;
+    } else {
+      const r = await cloud.client.from('topics_data')
+        .update({ data: JSON.parse(snapshot), version: cloud.version + 1, updated_at: new Date().toISOString() })
+        .eq('user_id', cloud.user.id).eq('version', cloud.version).select('version');
+      if(r.error) throw r.error;
+      if(!r.data || !r.data.length) conflict = true; else newVer = r.data[0].version;
+    }
+    if(conflict){
+      cloud.pushing = false;
+      const row = await fetchRow();
+      if(row) await resolveConflict(row);
+      return;
+    }
+    cloud.version = newVer;
+    allowEmptyPush = false;
+    try{ localStorage.setItem(CLOUD_VER_KEY, String(newVer)); }catch(e){}
+    if(JSON.stringify(data) === snapshot){ setDirty(false); setSyncStatus('ok'); }
+    else { cloud.pushTimer = setTimeout(pushNow, 300); }
+  }catch(e){
+    setSyncStatus('error', (e && e.message) ? e.message : 'Sync failed.');
+    cloud.pushTimer = setTimeout(pushNow, 15000);
+  }finally{
+    cloud.pushing = false;
+  }
+}
+
+async function syncNow(){
+  if(!cloudActive()) return;
+  setSyncStatus('pending', 'Syncing…');
+  try{
+    if(isDirty()){ await pushNow(); return; }
+    const row = await fetchRow();
+    if(row && row.version !== cloud.version){ adoptCloudRow(row); }
+    setSyncStatus('ok');
+  }catch(e){ setSyncStatus('error', e.message || 'Sync failed.'); }
+}
+
+// Pick up changes made on another device when this one comes back into view.
+async function pullIfNewer(){
+  if(!cloudActive() || cloud.pushing) return;
+  if(isDirty()){ pushNow(); return; }
+  const ae = document.activeElement;
+  if(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+  if(document.querySelector('#detailPanel.open')) return;
+  try{
+    const r = await cloud.client.from('topics_data').select('version').eq('user_id', cloud.user.id).maybeSingle();
+    if(r.error || !r.data || r.data.version === cloud.version) return;
+    const row = await fetchRow();
+    if(row && !isDirty()){ adoptCloudRow(row); setSyncStatus('ok'); }
+  }catch(e){}
+}
+
+async function signOutFlow(){
+  if(!cloudActive()) return;
+  if(isDirty()){
+    await pushNow();
+    if(isDirty()){
+      const c = await askChoice('Some changes have not synced',
+        'Signing out now would lose changes made on this device. Try again once you are online, or sign out anyway.',
+        [{ label: 'Stay signed in', value: 'stay', primary: true }, { label: 'Sign out anyway', value: 'out' }]);
+      if(c !== 'out') return;
+    }
+  }
+  try{ await cloud.client.auth.signOut(); }catch(e){}
+  // Your tasks stay on this device after signing out; only the account link is removed.
+  try{
+    localStorage.removeItem(CLOUD_VER_KEY);
+    localStorage.removeItem(CLOUD_DIRTY_KEY);
+  }catch(e){}
+  location.reload();
+}
+
+// ---- wiring ----
+document.getElementById('dataBtn').addEventListener('click', ()=>{
+  setBackupMsg('');
+  updateAccountSection();
+  document.getElementById('dataPanel').classList.add('open');
+});
+document.getElementById('dataCloseBtn').addEventListener('click', ()=>{
+  document.getElementById('dataPanel').classList.remove('open');
+});
+document.getElementById('restoreBtn').addEventListener('click', openRestoreList);
+document.getElementById('exportBtn').addEventListener('click', exportBackup);
+document.getElementById('importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', e=>{
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  importBackupFile(f);
+});
+document.getElementById('authSignIn').addEventListener('click', ()=> handleAuth('in'));
+document.getElementById('authSignUp').addEventListener('click', ()=> handleAuth('up'));
+document.getElementById('authPassword').addEventListener('keydown', e=>{ if(e.key === 'Enter') handleAuth('in'); });
+document.getElementById('authSkip').addEventListener('click', ()=>{
+  try{ localStorage.setItem(CLOUD_SKIP_KEY, '1'); }catch(e){}
+  hideAuth();
+  setSyncStatus('off');
+});
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'visible') pullIfNewer();
+  else if(cloudActive() && isDirty()) pushNow();
+});
+window.addEventListener('focus', pullIfNewer);
+// Also check for changes from your other device every 20 seconds while this page is on screen.
+setInterval(()=>{ if(document.visibilityState === 'visible') pullIfNewer(); }, 20000);
+
+updateAccountSection();
+load().then(initCloud);
+</script>
+</body>
+</html>
