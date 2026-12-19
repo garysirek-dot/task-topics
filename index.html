@@ -1424,6 +1424,7 @@ function buildBoard(dayEls, visibleDays){
 }
 
 function render(){
+  document.body.classList.remove('task-dragging');
   if(checkDailyReset()) save();
   const container = document.getElementById('days');
   container.innerHTML = '';
@@ -1606,6 +1607,10 @@ function render(){
     });
   }
 }
+
+['pointerup','pointercancel','touchend','touchcancel','mouseup'].forEach(ev => document.addEventListener(ev, ()=>{
+  setTimeout(()=>document.body.classList.remove('task-dragging'), 60);
+}, true));
 
 function addTopic(){
   const rec = data.days.filter(d => isTopicLabel(d.label));
@@ -2072,6 +2077,7 @@ function initSortable(ul){
     chosenClass: 'sortable-chosen',
     dragClass: 'sortable-drag',
     onStart: function(){ hapticTick(15); document.body.classList.add('task-dragging'); },
+    onUnchoose: function(){ document.body.classList.remove('task-dragging'); },
     onChange: function(){ hapticTick(8); },
     onEnd: function(){ document.body.classList.remove('task-dragging'); rebuildFromDOM(); },
     onAdd: function(evt){
