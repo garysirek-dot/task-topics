@@ -183,9 +183,9 @@
     display:flex;align-items:center;justify-content:flex-start;padding-left:22px;opacity:0;
   }
 
-  .task-row{display:flex;align-items:center;gap:7px;padding:0 16px;min-height:16px;
+  .task-row{display:flex;align-items:center;gap:7px;padding:0 16px;min-height:22px;
     background:var(--bg);position:relative;touch-action:pan-y;}
-  .subtask > .row-wrap > .task-row{padding:0px 16px 0px 0;min-height:16px;}
+  .subtask > .row-wrap > .task-row{padding:0px 16px 0px 0;min-height:22px;}
 
   .checkbox{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--text-dim);flex-shrink:0;}
   .checkbox-hit{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;padding:9px;margin:-9px;}
@@ -204,6 +204,14 @@
     color:var(--text-dim);
   }
   .date-badge.empty{opacity:0.6;font-weight:700;}
+  .due-tag{flex-shrink:0;font-size:9.5px;font-weight:800;letter-spacing:.5px;line-height:1;white-space:nowrap;
+    border:1.5px solid var(--text-dim);color:var(--text-dim);border-radius:4px;padding:1px 5px;margin:0 2px;}
+  .due-tag.today{border-color:var(--accent);color:var(--accent);}
+  .due-tag.overdue{border-color:#E5534B;color:#E5534B;}
+  .detail-date-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .detail-date-ctl{display:flex;align-items:center;gap:8px;}
+  #detailDate{background:var(--surface);color:var(--text);border:1px solid var(--border,#333);border-radius:8px;padding:6px 8px;font-size:16px;color-scheme:dark;}
+  #detailDateClear{background:none;border:none;color:var(--text-dim);font-size:13px;padding:6px 4px;}
   .date-input-overlay{
     position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;
     -webkit-appearance:none;appearance:none;
@@ -520,6 +528,13 @@
     </div>
   </div>
   <div class="detail-body">
+    <div class="detail-date-row">
+      <span class="detail-section-label">Due Date</span>
+      <span class="detail-date-ctl">
+        <button id="detailDateClear" class="hidden" type="button">Clear</button>
+        <input id="detailDate" type="date">
+      </span>
+    </div>
     <div class="detail-recurring-row">
       <span class="detail-section-label">Repeat Daily</span>
       <button id="detailRecurringToggle" class="toggle-switch"><span class="toggle-knob"></span></button>
@@ -570,6 +585,22 @@ function todaysDateTitle(){
   const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const d = new Date();
   return months[d.getMonth()] + ' ' + d.getDate();
+}
+
+function dueTagInfo(iso){
+  const t = formatDateBadge(iso);
+  if(!t) return null;
+  const now = new Date();
+  const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  return { text: t, cls: iso === today ? ' today' : (iso < today ? ' overdue' : '') };
+}
+function makeDueTag(item){
+  const info = item.date ? dueTagInfo(item.date) : null;
+  if(!info) return null;
+  const tag = document.createElement('span');
+  tag.className = 'due-tag' + info.cls;
+  tag.textContent = info.text;
+  return tag;
 }
 
 function formatDateBadge(iso){
@@ -1143,6 +1174,9 @@ function renderDetailPanel(){
   if(document.activeElement !== titleEl) titleEl.textContent = sub.text || '';
 
   document.getElementById('detailRecurringToggle').classList.toggle('on', !!sub.recurring);
+  const dd = document.getElementById('detailDate');
+  if(document.activeElement !== dd) dd.value = sub.date || '';
+  document.getElementById('detailDateClear').classList.toggle('hidden', !sub.date);
 
   const notes = document.getElementById('detailNotes');
   if(document.activeElement !== notes) notes.value = sub.notes || '';
@@ -1221,6 +1255,16 @@ detailNotesEl.addEventListener('input', ()=>{
 });
 detailNotesEl.addEventListener('blur', ()=>{ render(); });
 
+document.getElementById('detailDate').addEventListener('change', ()=>{
+  if(!currentDetailSub) return;
+  currentDetailSub.date = document.getElementById('detailDate').value || null;
+  save(); render(); renderDetailPanel();
+});
+document.getElementById('detailDateClear').addEventListener('click', ()=>{
+  if(!currentDetailSub) return;
+  currentDetailSub.date = null;
+  save(); render(); renderDetailPanel();
+});
 document.getElementById('detailRecurringToggle').addEventListener('click', ()=>{
   if(!currentDetailSub) return;
   currentDetailSub.recurring = !currentDetailSub.recurring;
@@ -1713,6 +1757,8 @@ function renderTask(task, draggable, sectionColor, isDatesSection, isListsSectio
   text.className = 'task-text';
   text.textContent = task.text;
   row.appendChild(text);
+  const taskDue = makeDueTag(task);
+  if(taskDue) row.appendChild(taskDue);
 
   if(task.recurring){
     const mark = document.createElement('span');
@@ -1802,10 +1848,11 @@ function renderSubtask(sub, sectionColor){
   text.className = 'task-text';
   text.textContent = sub.text;
   row.appendChild(text);
-
   const spacer = document.createElement('span');
   spacer.style.cssText = 'flex:1;';
   row.appendChild(spacer);
+  const subDue = makeDueTag(sub);
+  if(subDue) row.appendChild(subDue);
 
   if(sub.recurring){
     const mark = document.createElement('span');
@@ -2069,7 +2116,7 @@ function rebuildFromDOM(){
             text: oldSub ? oldSub.text : (sli.querySelector('.task-text')?.textContent || ''),
             done: sli.classList.contains('done'),
             priority: !!(oldSub && oldSub.priority),
-            recurring: !!(oldSub && oldSub.recurring),
+            recurring: !!(oldSub && oldSub.recurring), date: oldSub ? oldSub.date : undefined,
             notes: oldSub ? oldSub.notes : undefined,
             checklist: oldSub ? oldSub.checklist : undefined,
             subtasks: []
@@ -2083,7 +2130,7 @@ function rebuildFromDOM(){
               text: oldNested ? oldNested.text : (nli.querySelector('.task-text')?.textContent || ''),
               done: nli.classList.contains('done'),
               priority: !!(oldNested && oldNested.priority),
-              recurring: !!(oldNested && oldNested.recurring),
+              recurring: !!(oldNested && oldNested.recurring), date: oldNested ? oldNested.date : undefined,
               notes: oldNested ? oldNested.notes : undefined,
               checklist: oldNested ? oldNested.checklist : undefined,
               subtasks: []
