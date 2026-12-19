@@ -94,9 +94,6 @@
   .card-grip:active{cursor:grabbing;}
   .topic-card .card-grip{display:inline-block;}
   .topic-delete-btn{display:block;margin:6px 16px 12px auto;background:none;border:none;color:var(--text-dim);font-size:12px;padding:6px 4px;opacity:.7;}
-  #addTopicInline{display:block;width:calc(100% - 32px);margin:10px 16px;padding:12px;background:none;border:1.5px dashed var(--text-dim);border-radius:12px;color:var(--text-dim);font-size:14px;font-weight:600;letter-spacing:.3px;}
-  #addTopicInline:active{color:var(--accent);border-color:var(--accent);}
-  body.desktop-mode #addTopicInline{display:none;}
   body.desktop-mode .day.weekday-card.card-collapsed .card-summary{padding-bottom:12px;}
 
   .day{border-bottom:22px solid var(--bg);border-left:6px solid transparent;background:var(--bg);}
@@ -195,7 +192,7 @@
   .task.done > .row-wrap > .task-row .checkbox{background:var(--accent);border-color:var(--accent);}
   .task.done > .row-wrap > .task-row .task-text{color:var(--done);text-decoration:line-through;}
 
-  .task-text{flex:1;font-size:14.5px;line-height:1.3;outline:none;word-break:break-word;}
+  .task-text{flex:1;font-size:14.5px;line-height:1.25;outline:none;word-break:break-word;}
   .subtask .task-text{font-size:14.5px;font-weight:400;cursor:pointer;flex:0 1 auto;min-width:0;}
   .task.priority-rock > .row-wrap > .task-row .task-text{color:var(--accent);font-weight:700;}
   .task.priority-rock > .row-wrap > .task-row .checkbox{border-color:var(--accent);}
@@ -223,10 +220,10 @@
   }
   .task-collapse-arrow.is-collapsed{transform:rotate(0deg);}
 
-  .drag-handle{color:var(--text-dim);font-size:22px;padding:2px 8px;flex-shrink:0;touch-action:none;line-height:1;}
-  .icon-btn{background:none;border:none;color:var(--accent);font-size:22px;padding:1px 8px;flex-shrink:0;line-height:1;}
+  .drag-handle{color:var(--text-dim);font-size:18px;padding:5px 8px;margin:-5px 0;flex-shrink:0;touch-action:none;line-height:1;}
+  .icon-btn{background:none;border:none;color:var(--accent);font-size:20px;padding:5px 8px;margin:-5px 0;flex-shrink:0;line-height:1;}
   .add-sub-btn{margin-right:0;}
-  .rock-radio-hit{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:30px;height:28px;background:none;border:none;padding:0;touch-action:manipulation;}
+  .rock-radio-hit{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:30px;height:18px;background:none;border:none;padding:0;touch-action:manipulation;}
   .rock-radio{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--text-dim);box-sizing:border-box;}
   .rock-radio-hit.on .rock-radio{background:#FFE600;border-color:#FFE600;box-shadow:0 0 0 2px rgba(255,230,0,0.25);}
   .rocks-card .basecamp-title{color:#FFE600;}
@@ -253,7 +250,7 @@
     padding:0 20px;z-index:20;
   }
   .bottom-bar-left{display:flex;align-items:center;gap:14px;}
-  #trashBtn, #completedBtn, #topicBtn{
+  #trashBtn, #completedBtn{
     background:none;border:none;color:var(--text-dim);padding:8px;
     position:relative;line-height:1;display:flex;align-items:center;justify-content:center;
   }
@@ -269,6 +266,9 @@
     line-height:1;box-shadow:0 4px 14px rgba(0,0,0,0.4);
   }
   #fabAdd:active{transform:scale(0.94);}
+  #topicBtn{height:44px;padding:0 16px;border-radius:22px;background:var(--bg);color:var(--accent);border:1.5px solid var(--accent);
+    font-size:14px;font-weight:700;letter-spacing:.3px;white-space:nowrap;}
+  #topicBtn:active{transform:scale(0.94);}
 
   .side-panel{
     position:fixed;inset:0;background:var(--bg);z-index:30;
@@ -380,7 +380,6 @@
   <div id="rocksDays"></div>
   <div id="newDays"></div>
   <div id="days"></div>
-  <button id="addTopicInline" type="button">+ Add Topic</button>
   <div id="pinnedDays"></div>
 </div>
 
@@ -403,12 +402,6 @@
       </svg>
       <span id="completedBadge" class="hidden">0</span>
     </button>
-    <button id="topicBtn" title="Add a topic card">
-      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3.5" y="4.5" width="17" height="15" rx="3"/>
-        <path d="M12 9v6M9 12h6"/>
-      </svg>
-    </button>
     <button id="searchBtn" title="Search tasks">
       <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="7"/>
@@ -417,7 +410,8 @@
     </button>
   </div>
   <div class="bottom-bar-right">
-    <button id="fabAdd" title="Add task">+</button>
+    <button id="topicBtn" title="Add a topic card">+ Topic</button>
+      <button id="fabAdd" title="Add task">+</button>
   </div>
 </div>
 
@@ -708,7 +702,6 @@ function applyTheme(colorKey){
 const PALETTE = ['#38b6ff', '#2bf645', '#ff38D3', '#f8fd11', '#ff8d08'];
 function getDayColor(day){
   const key = (day.label || '').trim().toUpperCase();
-  if(key === 'DATES' || key === 'LISTS' || key === 'TASKS') return PINNED_SECTION_COLOR;
   return DEFAULT_SECTION_COLOR;
 }
 function getContrastTextColor(hex){
@@ -719,8 +712,7 @@ function getContrastTextColor(hex){
 
 function defaultData(){
   const first = { id: uid(), label: 'MY TOPIC', tasks: [], cardExpanded: true };
-  const others = ['TASKS', 'DATES', 'LISTS'].map(name => ({ id: uid(), label: name, tasks: [] }));
-  const days = [first].concat(others);
+  const days = [first];
   return { days, trash: [], desktop: { columns: [[], [], [], []], expanded: { [first.id]: true } } };
 }
 
@@ -742,9 +734,15 @@ function adoptData(obj){
   if(!Array.isArray(data.trash)) data.trash = [];
   data.days.forEach(d=>{
     const key = (d.label || '').trim().toUpperCase();
-    if(key === 'BASECAMP') d.label = 'TASKS';
+    // This version has no Tasks / Dates / Lists cards. Empty ones go away; any that hold tasks become normal topics.
+    if(key === 'TASKS' || key === 'DATES' || key === 'LISTS' || key === 'BASECAMP'){
+      d.label = (key === 'BASECAMP' ? 'TASKS' : key).charAt(0) + (key === 'BASECAMP' ? 'TASKS' : key).slice(1).toLowerCase() + ' (old)';
+    }
   });
-  ensureTasksSection();
+  data.days = data.days.filter(d => !/ \(old\)$/.test(d.label || '') || (d.tasks && d.tasks.length));
+  if(!data.days.some(d => isTopicLabel(d.label))){
+    data.days.unshift({ id: uid(), label: 'MY TOPIC', tasks: [], cardExpanded: true });
+  }
   ensureRocksSection();
   applyTheme(currentBeachColor());
   document.getElementById('appTitle').textContent = data.appTitle || todaysDateTitle();
@@ -1269,7 +1267,7 @@ document.getElementById('detailAddChecklistItemBtn').addEventListener('click', (
 const recentlyAddedDayIds = new Set();
 let daysSortable = null;
 
-const RESERVED_LABELS = ['TASKS','DATES','LISTS','ROCKS','NEW','BASECAMP'];
+const RESERVED_LABELS = ['ROCKS','NEW'];
 function isTopicLabel(label){ return !RESERVED_LABELS.includes((label || '').trim().toUpperCase()); }
 
 function todayDateString(){
@@ -1340,7 +1338,7 @@ function layoutColumns(visibleDays){
     let target = 0;
     if(firstTime){
       // First open: days fan out over the first columns; TASKS / DATES / LISTS stack in the last one.
-      target = (k === 'TASKS' || k === 'DATES' || k === 'LISTS') ? cols.length - 1 : (spread++ % Math.max(1, cols.length - 1));
+      target = spread++ % cols.length;
     }
     else { cols.forEach((c, k)=>{ if(c.length < cols[target].length) target = k; }); }
     cols[target].push(d.id);
@@ -1408,9 +1406,7 @@ function render(){
     dayEl.dataset.dayId = day.id;
     const bgColor = getDayColor(day);
     const sectionLabel = (day.label || '').trim().toUpperCase();
-    const isOldBarStyle = sectionLabel === 'DATES' || sectionLabel === 'LISTS' || sectionLabel === 'TASKS';
-    const isDatesSection = sectionLabel === 'DATES';
-    const isListsSection = sectionLabel === 'LISTS';
+    const isOldBarStyle = false, isDatesSection = false, isListsSection = false;
     const isWeekday = isTopicLabel(sectionLabel);
     const isRocksSection = sectionLabel === 'ROCKS';
     const isNewSection = sectionLabel === 'NEW';
@@ -1942,7 +1938,7 @@ function startInlineAdd(ul, parentTaskId, dayId){
   const input = document.createElement('input');
   const addDay = dayId ? data.days.find(d => d.id === dayId) : null;
   const addKey = addDay ? (addDay.label || '').trim().toUpperCase() : '';
-  input.placeholder = parentTaskId ? 'New subtask' : (addKey === 'DATES' ? 'New date' : addKey === 'LISTS' ? 'New list' : 'New task');
+  input.placeholder = parentTaskId ? 'New subtask' : 'New task';
   input.style.cssText = 'flex:1;background:none;border:none;color:var(--text);font-size:13.5px;outline:none;';
   preventIOSZoom(input);
   input.autocapitalize = 'words';
@@ -2176,15 +2172,13 @@ document.querySelectorAll('.theme-option').forEach(btn=>{
   });
 });
 
-function ensureTasksSection(){
-  let section = data.days.find(d => (d.label || '').trim().toUpperCase() === 'TASKS');
-  if(!section){
-    section = { id: uid(), label: 'TASKS', tasks: [] };
-    const datesIdx = data.days.findIndex(d => (d.label || '').trim().toUpperCase() === 'DATES');
-    if(datesIdx > -1){ data.days.splice(datesIdx, 0, section); }
-    else { data.days.push(section); }
+function fallbackTopic(){
+  let t = data.days.find(d => isTopicLabel(d.label));
+  if(!t){
+    t = { id: uid(), label: 'MY TOPIC', tasks: [], cardExpanded: true };
+    data.days.unshift(t);
   }
-  return section;
+  return t;
 }
 
 function isNewDay(day){ return !!day && (day.label || '').trim().toUpperCase() === 'NEW'; }
@@ -2231,7 +2225,7 @@ function toggleRock(id){
         const o = task.rockOrigin;
         delete task.rock; delete task.rockOrigin;
         const parent = (o && o.parentId) ? findTaskById(o.parentId) : null;
-        const target = (o && data.days.find(d => d.id === o.dayId && d !== rocks)) || ensureTasksSection();
+        const target = (o && data.days.find(d => d.id === o.dayId && d !== rocks)) || fallbackTopic();
         if(parent && parent !== task){
           parent.subtasks = parent.subtasks || [];
           const own = task.subtasks || [];
@@ -2314,7 +2308,6 @@ document.getElementById('searchCloseBtn').addEventListener('click', ()=>{
 document.getElementById('searchInput').addEventListener('input', renderSearchResults);
 
 document.getElementById('topicBtn').addEventListener('click', addTopic);
-document.getElementById('addTopicInline').addEventListener('click', addTopic);
 
 // ================= Safety copies =================
 const SNAP_KEY = STORAGE_KEY + '-snaps';
